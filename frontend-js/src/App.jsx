@@ -3,8 +3,48 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import heroImage from './assets/RPP_Produk_Kreatif_dan_Kewirausahaan_Kurikulum_2013_SMK.jpg';
 
+const OPSI_JURUSAN = [
+  { value: 'RPL', label: 'Rekayasa Perangkat Lunak (RPL)' },
+  { value: 'TKJ', label: 'Teknik Komputer & Jaringan (TKJ)' },
+  { value: 'MM', label: 'Multimedia / DKV' },
+  { value: 'AKL', label: 'Akuntansi & Keuangan Lembaga (AKL)' },
+  { value: 'OTKP', label: 'Otomatisasi & Tata Kelola Perkantoran (OTKP)' },
+];
+
+const DAFTAR_FAQ = [
+  {
+    q: 'Bagaimana cara mengaktifkan akun peserta setelah mendaftar?',
+    a: 'Setelah mengirim formulir pendaftaran, sistem akan menampilkan Kode Aktivasi 6 digit pada halaman Kartu Bukti. Klik tombol Aktivasi Akun dan masukkan email beserta kode tersebut.',
+  },
+  {
+    q: 'Apa fungsi Portal Akun Peserta?',
+    a: 'Melalui Portal Peserta, calon siswa dapat memantau status seleksi secara pribadi, mencetak ulang kartu bukti pendaftaran, serta memperbaiki biodata atau pas foto sebelum seleksi ditutup.',
+  },
+  {
+    q: 'Apakah data pribadi saya aman?',
+    a: 'Ya. Password akun Anda dienkripsi menggunakan algoritma Bcrypt di sisi server sebelum disimpan, dan seluruh sesi dilindungi token keamanan.',
+  },
+  {
+    q: 'Kapan hasil seleksi diumumkan?',
+    a: 'Hasil seleksi diumumkan pada 20 Mei 2027 dan dapat dipantau melalui Portal Peserta maupun tabel Status Seleksi di halaman utama.',
+  },
+  {
+    q: 'Apakah bisa mengganti pilihan jurusan setelah mendaftar?',
+    a: 'Bisa, selama status seleksi Anda masih Terdaftar. Masuk ke Portal Peserta, buka tab Edit Biodata / Foto, lalu pilih jurusan baru sebelum status ditetapkan oleh panitia.',
+  },
+  {
+    q: 'Berapa ukuran dan format pas foto yang diperbolehkan?',
+    a: 'Pas foto wajib berformat JPG atau PNG dengan ukuran maksimal 2 MB agar dapat diunggah tanpa kendala.',
+  },
+  {
+    q: 'Bagaimana jika lupa kode aktivasi atau mengalami kendala login?',
+    a: 'Pastikan email yang dimasukkan sesuai saat pendaftaran dan akun sudah diaktivasi. Jika masih terkendala, hubungi panitia SPMB melalui informasi kontak atau media sosial resmi.',
+  },
+];
+
 function App() {
   const [activeTab, setActiveTab] = useState('form');
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
   // State Form Pendaftaran
   const [formData, setFormData] = useState({
@@ -59,6 +99,10 @@ function App() {
   const buatCaptchaBaru = () => {
     setAngka1(Math.floor(Math.random() * 9) + 1);
     setAngka2(Math.floor(Math.random() * 9) + 1);
+  };
+
+  const toggleFaq = (index) => {
+    setOpenFaqIndex((prev) => (prev === index ? null : index));
   };
 
   const fetchPendaftar = async () => {
@@ -126,7 +170,7 @@ function App() {
       const response = await fetch('http://localhost:3000/api/register', {
         method: 'POST',
         headers: {
-          'x-csrf-token': 'SPMB-SECURE-2026'
+          'x-csrf-token': 'SPMB-SECURE-2027'
         },
         body: payload,
       });
@@ -166,7 +210,7 @@ function App() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-csrf-token': 'SPMB-SECURE-2026'
+          'x-csrf-token': 'SPMB-SECURE-2027'
         },
         body: JSON.stringify(aktivasiForm)
       });
@@ -196,7 +240,7 @@ function App() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-csrf-token': 'SPMB-SECURE-2026'
+          'x-csrf-token': 'SPMB-SECURE-2027'
         },
         body: JSON.stringify(siswaLoginForm)
       });
@@ -241,7 +285,7 @@ function App() {
       const res = await fetch('http://localhost:3000/api/siswa/update', {
         method: 'PUT',
         headers: {
-          'x-csrf-token': 'SPMB-SECURE-2026',
+          'x-csrf-token': 'SPMB-SECURE-2027',
           'x-siswa-token': siswaToken
         },
         body: payload
@@ -278,7 +322,7 @@ function App() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-csrf-token': 'SPMB-SECURE-2026'
+          'x-csrf-token': 'SPMB-SECURE-2027'
         },
         body: JSON.stringify(loginData)
       });
@@ -324,7 +368,7 @@ function App() {
       const res = await fetch('http://localhost:3000/api/admin/backup', {
         method: 'POST',
         headers: {
-          'x-csrf-token': 'SPMB-SECURE-2026',
+          'x-csrf-token': 'SPMB-SECURE-2027',
           'x-session-token': adminToken
         }
       });
@@ -344,7 +388,7 @@ function App() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'x-csrf-token': 'SPMB-SECURE-2026',
+          'x-csrf-token': 'SPMB-SECURE-2027',
           'x-session-token': adminToken
         },
         body: JSON.stringify(editSiswaData)
@@ -370,7 +414,7 @@ function App() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'x-csrf-token': 'SPMB-SECURE-2026',
+          'x-csrf-token': 'SPMB-SECURE-2027',
           'x-session-token': adminToken
         },
         body: JSON.stringify({ ...siswa, akunAktif: true })
@@ -394,7 +438,7 @@ function App() {
       const res = await fetch(`http://localhost:3000/api/admin/siswa/${String(id)}`, {
         method: 'DELETE',
         headers: {
-          'x-csrf-token': 'SPMB-SECURE-2026',
+          'x-csrf-token': 'SPMB-SECURE-2027',
           'x-session-token': adminToken
         }
       });
@@ -484,7 +528,7 @@ function App() {
             </span>
             <span>
               <span className="fw-bold d-block lh-1" style={{ color: 'var(--navy-800)' }}>SPMB Online</span>
-              <span className="d-block" style={{ fontSize: '0.7rem', color: 'var(--ink-mute)', letterSpacing: '0.06em' }}>TA 2026/2027</span>
+              <span className="d-block" style={{ fontSize: '0.7rem', color: 'var(--ink-mute)', letterSpacing: '0.06em' }}>TA 2027/2028</span>
             </span>
           </a>
           <button className="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-controls="navMenu" aria-expanded="false" aria-label="Buka menu navigasi">
@@ -543,10 +587,10 @@ function App() {
                 <div className="col-lg-6">
                   <span className="hero-kicker">
                     <i className="bi bi-patch-check-fill"></i>
-                    Gelombang 1 &middot; Dibuka sampai 30 April 2026
+                    Gelombang 1 &middot; Dibuka sampai 30 April 2027
                   </span>
                   <h1 className="font-serif-academic fw-bold mt-4 mb-3" style={{ fontSize: 'clamp(2rem, 4.5vw, 3.1rem)' }}>
-                    Seleksi Penerimaan<br />Murid Baru <span style={{ color: 'var(--gold-400)' }}>2026/2027</span>
+                    Seleksi Penerimaan<br />Murid Baru <span style={{ color: 'var(--gold-400)' }}>2027</span>
                   </h1>
                   <p className="mb-4" style={{ color: '#c7d2e4', fontSize: '1.05rem', maxWidth: '34rem' }}>
                     Portal pendaftaran resmi. Lengkapi formulir online, aktivasi akun peserta, dan pantau
@@ -651,11 +695,11 @@ function App() {
                 <div className="col-lg-7">
                   <div className="card-surface p-4 p-md-5">
                     {[
-                      { t: 'Pembukaan Pendaftaran Online', d: '1 Februari 2026', icon: 'bi-calendar2-check' },
-                      { t: 'Batas Akhir Unggah Berkas', d: '30 April 2026', icon: 'bi-cloud-arrow-up' },
-                      { t: 'Tes Seleksi & Wawancara', d: '10 - 15 Mei 2026', icon: 'bi-journal-check' },
-                      { t: 'Pengumuman Hasil Seleksi', d: '20 Mei 2026', icon: 'bi-megaphone' },
-                      { t: 'Daftar Ulang Murid Baru', d: '21 - 31 Mei 2026', icon: 'bi-clipboard-check' },
+                      { t: 'Pembukaan Pendaftaran Online', d: '1 Februari 2027', icon: 'bi-calendar2-check' },
+                      { t: 'Batas Akhir Unggah Berkas', d: '30 April 2027', icon: 'bi-cloud-arrow-up' },
+                      { t: 'Tes Seleksi & Wawancara', d: '10 - 15 Mei 2027', icon: 'bi-journal-check' },
+                      { t: 'Pengumuman Hasil Seleksi', d: '20 Mei 2027', icon: 'bi-megaphone' },
+                      { t: 'Daftar Ulang Murid Baru', d: '21 - 31 Mei 2027', icon: 'bi-clipboard-check' },
                     ].map((j, i, arr) => (
                       <div className="timeline-item" key={j.t}>
                         <span className="timeline-dot"></span>
@@ -751,47 +795,38 @@ function App() {
               </div>
               <div className="row justify-content-center">
                 <div className="col-lg-8">
-                  <div className="accordion faq-accordion" id="faqAccordion">
-                    {[
-                      {
-                        q: 'Bagaimana cara mengaktifkan akun peserta setelah mendaftar?',
-                        a: 'Setelah mengirim formulir pendaftaran, sistem akan menampilkan Kode Aktivasi 6 digit pada halaman Kartu Bukti. Klik tombol Aktivasi Akun dan masukkan email beserta kode tersebut.',
-                      },
-                      {
-                        q: 'Apa fungsi Portal Akun Peserta?',
-                        a: 'Melalui Portal Peserta, calon siswa dapat memantau status seleksi secara pribadi, mencetak ulang kartu bukti pendaftaran, serta memperbaiki biodata atau pas foto sebelum seleksi ditutup.',
-                      },
-                      {
-                        q: 'Apakah data pribadi saya aman?',
-                        a: 'Ya. Password akun Anda dienkripsi menggunakan algoritma Bcrypt di sisi server sebelum disimpan, dan seluruh sesi dilindungi token keamanan.',
-                      },
-                      {
-                        q: 'Kapan hasil seleksi diumumkan?',
-                        a: 'Hasil seleksi diumumkan pada 20 Mei 2026 dan dapat dipantau melalui Portal Peserta maupun tabel Status Seleksi di halaman utama.',
-                      },
-                    ].map((f, i) => (
-                      <div className="accordion-item" key={f.q}>
-                        <h2 className="accordion-header">
+                  <div className="d-flex flex-column gap-3" id="faqAccordion">
+                    {DAFTAR_FAQ.map((f, i) => {
+                      const isOpen = openFaqIndex === i;
+                      return (
+                        <div className="card-surface overflow-hidden" key={f.q}>
                           <button
-                            className={`accordion-button ${i === 0 ? '' : 'collapsed'}`}
                             type="button"
-                            data-bs-toggle="collapse"
-                            data-bs-target={`#faqCollapse${i}`}
-                            aria-expanded={i === 0 ? 'true' : 'false'}
-                            aria-controls={`faqCollapse${i}`}
+                            onClick={() => toggleFaq(i)}
+                            aria-expanded={isOpen}
+                            aria-controls={`faqAnswer${i}`}
+                            className="w-100 text-start bg-transparent border-0 p-3 p-md-4 d-flex align-items-center justify-content-between gap-3 fw-semibold"
+                            style={{ color: 'var(--navy-800)', cursor: 'pointer' }}
                           >
-                            {f.q}
+                            <span>{f.q}</span>
+                            <i
+                              className={`bi ${isOpen ? 'bi-caret-up-fill' : 'bi-caret-down-fill'} flex-shrink-0`}
+                              style={{ color: isOpen ? 'var(--gold-600)' : 'var(--royal-500)', fontSize: '1rem' }}
+                              aria-hidden="true"
+                            ></i>
                           </button>
-                        </h2>
-                        <div
-                          id={`faqCollapse${i}`}
-                          className={`accordion-collapse collapse ${i === 0 ? 'show' : ''}`}
-                          data-bs-parent="#faqAccordion"
-                        >
-                          <div className="accordion-body">{f.a}</div>
+                          {isOpen && (
+                            <div
+                              id={`faqAnswer${i}`}
+                              className="px-3 px-md-4 pb-3 pb-md-4 pt-2"
+                              style={{ color: 'var(--ink-soft)', borderTop: '1px solid var(--line)', fontSize: '0.94rem' }}
+                            >
+                              {f.a}
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -852,9 +887,9 @@ function App() {
                     <div className="mb-3">
                       <label className="form-label">Pilihan Kompetensi Keahlian</label>
                       <select className="form-select" name="jurusan" value={formData.jurusan} onChange={handleChange}>
-                        <option value="RPL">Rekayasa Perangkat Lunak (RPL)</option>
-                        <option value="TKJ">Teknik Komputer &amp; Jaringan (TKJ)</option>
-                        <option value="MM">Multimedia / DKV</option>
+                        {OPSI_JURUSAN.map((j) => (
+                          <option key={j.value} value={j.value}>{j.label}</option>
+                        ))}
                       </select>
                     </div>
 
@@ -1008,7 +1043,7 @@ function App() {
                         Status: {pendaftarTerakhir.status}
                       </span>
                       <h4 className="font-serif-academic fw-bold mb-0" style={{ color: 'var(--navy-800)' }}>KARTU BUKTI PENDAFTARAN SPMB</h4>
-                      <small style={{ color: 'var(--ink-mute)' }}>Tahun Ajaran 2026/2027</small>
+                      <small style={{ color: 'var(--ink-mute)' }}>Tahun Ajaran 2027/2028</small>
                     </div>
 
                     <div className="d-flex justify-content-between align-items-start mb-4">
@@ -1218,7 +1253,7 @@ function App() {
                             <input
                               type="text"
                               className="form-control"
-                              placeholder="contoh@email.com atau SPMB-2026-xxxx"
+                              placeholder="contoh@email.com atau SPMB-2027-xxxx"
                               value={siswaLoginForm.identifier}
                               onChange={(e) => setSiswaLoginForm({ ...siswaLoginForm, identifier: e.target.value })}
                               required
@@ -1453,7 +1488,7 @@ function App() {
                                 Status: {profilSiswa.status}
                               </span>
                               <h4 className="font-serif-academic fw-bold mb-0" style={{ color: 'var(--navy-800)' }}>KARTU PESERTA SPMB ONLINE</h4>
-                              <small style={{ color: 'var(--ink-mute)' }}>Tahun Ajaran 2026/2027</small>
+                              <small style={{ color: 'var(--ink-mute)' }}>Tahun Ajaran 2027/2028</small>
                             </div>
 
                             <div className="d-flex justify-content-between align-items-start mb-4">
@@ -1521,9 +1556,9 @@ function App() {
                                 value={siswaEditForm.jurusan}
                                 onChange={(e) => setSiswaEditForm({ ...siswaEditForm, jurusan: e.target.value })}
                               >
-                                <option value="RPL">Rekayasa Perangkat Lunak (RPL)</option>
-                                <option value="TKJ">Teknik Komputer &amp; Jaringan (TKJ)</option>
-                                <option value="MM">Multimedia / DKV</option>
+                                {OPSI_JURUSAN.map((j) => (
+                                  <option key={j.value} value={j.value}>{j.label}</option>
+                                ))}
                               </select>
                             </div>
                             <div className="mb-4">
@@ -1788,9 +1823,9 @@ function App() {
                                 value={editSiswaData.jurusan}
                                 onChange={(e) => setEditSiswaData({ ...editSiswaData, jurusan: e.target.value })}
                               >
-                                <option value="RPL">RPL</option>
-                                <option value="TKJ">TKJ</option>
-                                <option value="MM">MM</option>
+                                {OPSI_JURUSAN.map((j) => (
+                                  <option key={j.value} value={j.value}>{j.value}</option>
+                                ))}
                               </select>
                             </div>
                             <div className="col-md-3">
@@ -1843,9 +1878,9 @@ function App() {
                         <div className="col-6 col-md-3">
                           <select className="form-select form-select-sm" value={filterJurusan} onChange={(e) => setFilterJurusan(e.target.value)}>
                             <option value="ALL">Semua Jurusan</option>
-                            <option value="RPL">Jurusan RPL</option>
-                            <option value="TKJ">Jurusan TKJ</option>
-                            <option value="MM">Jurusan MM</option>
+                            {OPSI_JURUSAN.map((j) => (
+                              <option key={j.value} value={j.value}>Jurusan {j.value}</option>
+                            ))}
                           </select>
                         </div>
                         <div className="col-6 col-md-3">
@@ -1975,7 +2010,7 @@ function App() {
                 <span className="d-inline-flex align-items-center justify-content-center rounded-3" style={{ width: '38px', height: '38px', background: 'rgba(201,162,39,0.15)' }}>
                   <i className="bi bi-mortarboard-fill text-warning"></i>
                 </span>
-                <span className="fw-bold text-white">SPMB Online 2026/2027</span>
+                <span className="fw-bold text-white">SPMB Online 2027/2028</span>
               </div>
               <p className="small mb-0" style={{ maxWidth: '26rem' }}>
                 Portal resmi Seleksi Penerimaan Murid Baru. Seluruh data pendaftar dikelola secara aman dan
@@ -1992,16 +2027,18 @@ function App() {
               </ul>
             </div>
             <div className="col-md-3">
-              <h6 className="text-white fw-bold mb-3">Kontak Panitia</h6>
+              <h6 className="text-white fw-bold mb-3">Kontak &amp; Media Sosial</h6>
               <ul className="list-unstyled small mb-0">
                 <li className="mb-2"><i className="bi bi-envelope me-2" style={{ color: 'var(--gold-400)' }}></i>spmb@sekolah.sch.id</li>
-                <li className="mb-2"><i className="bi bi-telephone me-2" style={{ color: 'var(--gold-400)' }}></i>(021) 555-0123</li>
+                <li className="mb-2"><i className="bi bi-telephone me-2" style={{ color: 'var(--gold-400)' }}></i>(021) ***-****</li>
+                <li className="mb-2"><i className="bi bi-instagram me-2" style={{ color: 'var(--gold-400)' }}></i>@spmb.smkbisahebat</li>
+                <li className="mb-2"><i className="bi bi-tiktok me-2" style={{ color: 'var(--gold-400)' }}></i>@spmb.smkbisahebat</li>
                 <li><i className="bi bi-clock me-2" style={{ color: 'var(--gold-400)' }}></i>Senin - Jumat, 08.00 - 15.00 WIB</li>
               </ul>
             </div>
           </div>
           <div className="text-center pt-4 mt-4 small" style={{ borderTop: '1px solid rgba(255,255,255,0.12)' }}>
-            &copy; 2026 Panitia SPMB. Seluruh hak cipta dilindungi.
+            &copy; 2027 Panitia SPMB. Seluruh hak cipta dilindungi.
           </div>
         </div>
       </footer>
