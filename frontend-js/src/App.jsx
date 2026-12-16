@@ -1616,7 +1616,7 @@ function App() {
                         className="btn btn-ghost-navy btn-sm px-4 rounded-pill"
                         onClick={() => { setAdminMsg(''); setActiveTab('form'); }}
                       >
-                        <i className="bi bi-arrow-left me-1"></i> Kembali ke Beranda
+                        <i className="bi bi-arrow-left me-1"></i> Kembali ke Beranda Yuk
                       </button>
                     </div>
                   </div>
