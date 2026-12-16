@@ -71,8 +71,9 @@ const cekCsrf = (req, res, next) => {
     next();
 };
 
-// [KEAMANAN 7 & 8: RBAC & SESSION MANAGEMENT] Simpan sesi admin aktif
+// [KEAMANAN 7 & 8: RBAC & SESSION MANAGEMENT] Simpan sesi admin & sesi peserta aktif
 const activeSessions = new Set();
+const activeSiswaSessions = new Map(); // token -> siswaId
 
 const cekAdminSession = (req, res, next) => {
     const token = req.headers['x-session-token'];
@@ -83,10 +84,27 @@ const cekAdminSession = (req, res, next) => {
     next();
 };
 
+const cekSiswaSession = (req, res, next) => {
+    const token = req.headers['x-siswa-token'];
+    if (!token || !activeSiswaSessions.has(token)) {
+        return res.status(401).json({ error: 'Sesi peserta berakhir. Silakan login kembali.' });
+    }
+    req.siswaId = activeSiswaSessions.get(token);
+    next();
+};
+
+// Helper membersihkan field sensitif sebelum dikirim ke client
+const sanitasiSiswa = (siswa) => {
+    const { password_setelah_di_hash, ...dataAman } = siswa;
+    return {
+        ...dataAman,
+        akunAktif: siswa.akunAktif === undefined ? true : siswa.akunAktif
+    };
+};
+
 // Endpoint Login Admin (Menghasilkan Session Token)
 app.post('/api/admin/login', cekCsrf, (req, res) => {
     const { username, password } = req.body;
-    // Akun admin demo
     if (username === 'admin' && password === 'admin123') {
         const sessionToken = 'SESI-' + Date.now() + '-' + Math.random().toString(36).substring(2);
         activeSessions.add(sessionToken);
@@ -97,7 +115,7 @@ app.post('/api/admin/login', cekCsrf, (req, res) => {
     res.status(401).json({ error: 'Username atau password Admin salah!' });
 });
 
-// Endpoint Pendaftaran Siswa (Mencakup CSRF, Captcha, File Upload, Password Hash, Logging)
+// Endpoint Pendaftaran Siswa (Mencakup CSRF, Captcha, File Upload, Password Hash, Kode Aktivasi)
 app.post('/api/register', cekCsrf, (req, res) => {
     upload.single('foto')(req, res, async (err) => {
         if (err) {
@@ -114,27 +132,39 @@ app.post('/api/register', cekCsrf, (req, res) => {
                 return res.status(400).json({ error: 'Jawaban CAPTCHA salah! Pastikan Anda bukan robot.' });
             }
 
+            const daftarSiswa = bacaData();
+
+            // Cek apakah email sudah pernah didaftarkan
+            const emailSudahAda = daftarSiswa.some(
+                (s) => s.email && s.email.toLowerCase() === String(email).trim().toLowerCase()
+            );
+            if (emailSudahAda) {
+                return res.status(400).json({ error: 'Email sudah terdaftar! Silakan langsung aktivasi atau login ke Portal Peserta.' });
+            }
+
             // [KEAMANAN 1: PASSWORD HASH]
             const hashedPassword = await bcrypt.hash(password, 10);
-            const daftarSiswa = bacaData();
+            const kodeAktivasi = String(Math.floor(100000 + Math.random() * 900000));
 
             const siswaBaru = {
                 id: Date.now(),
                 noPendaftaran: `SPMB-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-                namaLengkap,
-                email,
+                namaLengkap: String(namaLengkap).trim(),
+                email: String(email).trim().toLowerCase(),
                 jurusan,
                 fotoUrl: req.file ? `http://localhost:3000/uploads/${req.file.filename}` : null,
                 password_setelah_di_hash: hashedPassword,
-                status: 'Terdaftar'
+                status: 'Terdaftar',
+                akunAktif: false,
+                kodeAktivasi
             };
 
             daftarSiswa.push(siswaBaru);
             simpanData(daftarSiswa);
-            catatLog(`PENDAFTARAN BARU: ${namaLengkap} (${siswaBaru.noPendaftaran}) berhasil mendaftar.`);
+            catatLog(`PENDAFTARAN BARU: ${siswaBaru.namaLengkap} (${siswaBaru.noPendaftaran}) mendaftar. Kode aktivasi dibuat.`);
 
             res.status(201).json({
-                message: 'Registrasi SPMB berhasil!',
+                message: 'Registrasi SPMB berhasil! Silakan aktivasi akun Anda.',
                 dataPendaftar: siswaBaru
             });
         } catch (error) {
@@ -144,38 +174,179 @@ app.post('/api/register', cekCsrf, (req, res) => {
     });
 });
 
-// Endpoint GET Daftar Siswa
+// [PORTAL PESERTA 1] Endpoint Aktivasi Akun Peserta
+app.post('/api/siswa/aktivasi', cekCsrf, (req, res) => {
+    try {
+        const { email, kodeAktivasi } = req.body;
+        if (!email || !kodeAktivasi) {
+            return res.status(400).json({ error: 'Email dan Kode Aktivasi wajib diisi.' });
+        }
+
+        const daftarSiswa = bacaData();
+        const index = daftarSiswa.findIndex(
+            (s) => s.email && s.email.toLowerCase() === String(email).trim().toLowerCase()
+        );
+
+        if (index === -1) {
+            return res.status(404).json({ error: 'Email tidak ditemukan dalam data pendaftar.' });
+        }
+
+        const siswa = daftarSiswa[index];
+        if (siswa.akunAktif === true || siswa.akunAktif === undefined) {
+            return res.json({ message: 'Akun Anda sudah aktif sebelumnya. Silakan langsung login.' });
+        }
+
+        if (String(siswa.kodeAktivasi) !== String(kodeAktivasi).trim()) {
+            catatLog(`AKTIVASI GAGAL: Kode aktivasi salah untuk ${email}.`);
+            return res.status(400).json({ error: 'Kode aktivasi tidak cocok! Periksa kembali kode 6 digit Anda.' });
+        }
+
+        daftarSiswa[index].akunAktif = true;
+        simpanData(daftarSiswa);
+        catatLog(`AKTIVASI BERHASIL: Akun peserta ${siswa.namaLengkap} (${siswa.noPendaftaran}) telah diaktifkan.`);
+
+        res.json({ message: 'Aktivasi akun berhasil! Silakan login menggunakan email dan password Anda.' });
+    } catch (error) {
+        res.status(500).json({ error: 'Gagal memproses aktivasi akun.' });
+    }
+});
+
+// [PORTAL PESERTA 2] Endpoint Login Peserta
+app.post('/api/siswa/login', cekCsrf, async (req, res) => {
+    try {
+        const { identifier, password } = req.body; // Bisa login pakai Email atau No. Pendaftaran
+        if (!identifier || !password) {
+            return res.status(400).json({ error: 'Email/No. Pendaftaran dan password wajib diisi.' });
+        }
+
+        const daftarSiswa = bacaData();
+        const kataKunci = String(identifier).trim().toLowerCase();
+        const siswa = daftarSiswa.find(
+            (s) =>
+                (s.email && s.email.toLowerCase() === kataKunci) ||
+                (s.noPendaftaran && s.noPendaftaran.toLowerCase() === kataKunci)
+        );
+
+        if (!siswa) {
+            return res.status(401).json({ error: 'Akun tidak ditemukan. Periksa email atau nomor pendaftaran Anda.' });
+        }
+
+        if (siswa.akunAktif === false) {
+            return res.status(403).json({
+                error: 'Akun Anda belum diaktivasi. Silakan aktivasi akun terlebih dahulu menggunakan Kode Aktivasi.',
+                needActivation: true,
+                email: siswa.email
+            });
+        }
+
+        const passwordCocok = await bcrypt.compare(password, siswa.password_setelah_di_hash);
+        if (!passwordCocok) {
+            catatLog(`LOGIN PESERTA GAGAL: Password salah untuk ${siswa.email}.`);
+            return res.status(401).json({ error: 'Password yang Anda masukkan salah!' });
+        }
+
+        const siswaToken = 'PESERTA-' + Date.now() + '-' + Math.random().toString(36).substring(2);
+        activeSiswaSessions.set(siswaToken, siswa.id);
+        catatLog(`PESERTA LOGIN: ${siswa.namaLengkap} (${siswa.noPendaftaran}) masuk ke portal peserta.`);
+
+        res.json({
+            message: 'Login berhasil!',
+            siswaToken,
+            profil: sanitasiSiswa(siswa)
+        });
+    } catch (error) {
+        res.status(500).json({ error: 'Terjadi kesalahan saat login.' });
+    }
+});
+
+// [PORTAL PESERTA 3] Endpoint Ambil Profil & Status Terbaru Peserta
+app.get('/api/siswa/me', cekSiswaSession, (req, res) => {
+    try {
+        const daftarSiswa = bacaData();
+        const siswa = daftarSiswa.find((s) => String(s.id) === String(req.siswaId));
+        if (!siswa) {
+            return res.status(404).json({ error: 'Data peserta tidak ditemukan.' });
+        }
+        res.json({ profil: sanitasiSiswa(siswa) });
+    } catch (error) {
+        res.status(500).json({ error: 'Gagal memuat profil peserta.' });
+    }
+});
+
+// [PORTAL PESERTA 4] Endpoint Update Biodata / Ganti Pas Foto oleh Peserta
+app.put('/api/siswa/update', cekCsrf, cekSiswaSession, (req, res) => {
+    upload.single('foto')(req, res, (err) => {
+        if (err) {
+            return res.status(400).json({ error: err.message });
+        }
+
+        try {
+            const { namaLengkap, jurusan } = req.body;
+            const daftarSiswa = bacaData();
+            const index = daftarSiswa.findIndex((s) => String(s.id) === String(req.siswaId));
+
+            if (index === -1) {
+                return res.status(404).json({ error: 'Data peserta tidak ditemukan.' });
+            }
+
+            if (daftarSiswa[index].status !== 'Terdaftar') {
+                return res.status(400).json({ error: 'Biodata tidak dapat diubah karena hasil seleksi sudah ditetapkan.' });
+            }
+
+            if (namaLengkap) daftarSiswa[index].namaLengkap = String(namaLengkap).trim();
+            if (jurusan) daftarSiswa[index].jurusan = jurusan;
+            if (req.file) {
+                daftarSiswa[index].fotoUrl = `http://localhost:3000/uploads/${req.file.filename}`;
+            }
+
+            simpanData(daftarSiswa);
+            catatLog(`PESERTA UPDATE: ${daftarSiswa[index].namaLengkap} memperbarui biodata/foto.`);
+
+            res.json({
+                message: 'Biodata dan foto berhasil diperbarui!',
+                profil: sanitasiSiswa(daftarSiswa[index])
+            });
+        } catch (error) {
+            res.status(500).json({ error: 'Gagal memperbarui biodata.' });
+        }
+    });
+});
+
+// Endpoint GET Daftar Siswa (untuk tabel pengumuman & admin)
 app.get('/api/pendaftar', (req, res) => {
     try {
-        res.json(bacaData());
+        const data = bacaData().map(sanitasiSiswa);
+        res.json(data);
     } catch (error) {
         res.status(500).json({ error: 'Gagal mengambil data' });
     }
 });
 
-// [FITUR ADMIN] Endpoint Edit Data / Ubah Status Siswa
+// [FITUR ADMIN] Endpoint Edit Data / Ubah Status Siswa / Aktivasi Manual
 app.put('/api/admin/siswa/:id', cekCsrf, cekAdminSession, (req, res) => {
     try {
         const { id } = req.params;
-        const { namaLengkap, email, jurusan, status } = req.body;
-        
+        const { namaLengkap, email, jurusan, status, akunAktif } = req.body;
+
         let daftarSiswa = bacaData();
-        const index = daftarSiswa.findIndex(s => String(s.id) === String(id));
+        const index = daftarSiswa.findIndex((s) => String(s.id) === String(id));
 
         if (index === -1) {
             return res.status(404).json({ error: 'Data siswa tidak ditemukan.' });
         }
 
-        // Update data siswa
         daftarSiswa[index].namaLengkap = namaLengkap || daftarSiswa[index].namaLengkap;
         daftarSiswa[index].email = email || daftarSiswa[index].email;
         daftarSiswa[index].jurusan = jurusan || daftarSiswa[index].jurusan;
         daftarSiswa[index].status = status || daftarSiswa[index].status;
+        if (typeof akunAktif === 'boolean') {
+            daftarSiswa[index].akunAktif = akunAktif;
+        }
 
         simpanData(daftarSiswa);
-        catatLog(`ADMIN UPDATE: Mengubah data/status siswa ${daftarSiswa[index].namaLengkap} menjadi ${status}.`);
+        catatLog(`ADMIN UPDATE: Mengubah data/status siswa ${daftarSiswa[index].namaLengkap} menjadi ${daftarSiswa[index].status}.`);
 
-        res.json({ message: 'Data siswa berhasil diperbarui!', dataSiswa: daftarSiswa[index] });
+        res.json({ message: 'Data siswa berhasil diperbarui!', dataSiswa: sanitasiSiswa(daftarSiswa[index]) });
     } catch (error) {
         res.status(500).json({ error: 'Gagal memperbarui data siswa.' });
     }
@@ -186,15 +357,15 @@ app.delete('/api/admin/siswa/:id', cekCsrf, cekAdminSession, (req, res) => {
     try {
         const { id } = req.params;
         let daftarSiswa = bacaData();
-        const siswaDihapus = daftarSiswa.find(s => String(s.id) === String(id));
+        const siswaDihapus = daftarSiswa.find((s) => String(s.id) === String(id));
 
         if (!siswaDihapus) {
             return res.status(404).json({ error: 'Data siswa tidak ditemukan.' });
         }
 
-        const sisaSiswa = daftarSiswa.filter(s => String(s.id) !== String(id));
+        const sisaSiswa = daftarSiswa.filter((s) => String(s.id) !== String(id));
         simpanData(sisaSiswa);
-        
+
         catatLog(`ADMIN HAPUS: Menghapus data pendaftar atas nama ${siswaDihapus.namaLengkap}.`);
         res.json({ message: 'Data siswa berhasil dihapus.' });
     } catch (error) {
