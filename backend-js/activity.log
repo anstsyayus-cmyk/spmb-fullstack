@@ -74,6 +74,52 @@
 [2026-12-16T03:37:02.870Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
 [2026-12-16T03:37:31.351Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
 [2026-12-16T05:11:39.484Z] SERVER START: Backend SPMB berjalan di http://localhost:3000
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+[2026-12-16T07:11:27.181Z] CAPTCHA GAGAL: Pendaftaran oleh malas@gmail.com gagal verifikasi CAPTCHA.
+[2026-12-16T07:11:37.982Z] PENDAFTARAN BARU: malas (SPMB-2026-1446) berhasil mendaftar.
+[2026-12-16T07:14:39.155Z] PENDAFTARAN BARU: diah (SPMB-2026-8051) berhasil mendaftar.
+[2026-12-16T07:53:27.754Z] LOGIN GAGAL: Percobaan login admin dengan username 'admin'.
+[2026-12-16T07:53:34.660Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
+[2026-12-16T08:09:41.476Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:09:42.807Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:09:43.010Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:09:43.220Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:09:43.430Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:09:44.472Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:09:44.657Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:09:44.878Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:09:46.203Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:10:28.261Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:10:36.045Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:10:41.428Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:10:49.680Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:11:03.332Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:12:02.546Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:12:10.290Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:13:08.144Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:13:25.550Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:14:17.360Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T08:16:55.407Z] SERVER START: Backend SPMB berjalan di http://localhost:3000
+[2026-12-16T08:17:21.799Z] PENDAFTARAN BARU: Naila (SPMB-2027-1582) mendaftar. Kode aktivasi dibuat.
+[2026-12-16T08:18:03.717Z] AKTIVASI BERHASIL: Akun peserta Naila (SPMB-2027-1582) telah diaktifkan.
+[2026-12-16T08:18:19.946Z] LOGIN PESERTA GAGAL: Password salah untuk naila123@gmail.com.
+[2026-12-16T08:18:28.006Z] PESERTA LOGIN: Naila (SPMB-2027-1582) masuk ke portal peserta.
+[2026-12-16T08:19:15.548Z] PESERTA UPDATE: Naila memperbarui biodata/foto.
+[2026-12-16T08:19:26.255Z] LOGIN GAGAL: Percobaan login admin dengan username 'naila123@gmail.com'.
+[2026-12-16T08:19:36.892Z] LOGIN GAGAL: Percobaan login admin dengan username 'admin'.
+[2026-12-16T08:19:41.409Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
+[2026-12-16T08:20:07.152Z] ADMIN UPDATE: Mengubah data/status siswa Naila menjadi Diterima.
+[2026-12-16T13:30:04.098Z] SERVER START: Backend SPMB berjalan di http://localhost:3000
+[2026-12-16T13:30:45.657Z] SERVER START: Backend SPMB berjalan di http://localhost:3000
+[2026-12-16T13:35:21.201Z] SERVER START: Backend SPMB berjalan di http://localhost:3000
+[2026-12-16T14:21:15.007Z] CAPTCHA GAGAL: Pendaftaran oleh coba123@gmail.com gagal verifikasi CAPTCHA.
+[2026-12-16T14:24:12.980Z] PENDAFTARAN BARU: Naila (SPMB-2027-2670) mendaftar. Kode aktivasi dibuat.
+[2026-12-16T14:33:04.338Z] CAPTCHA GAGAL: Pendaftaran oleh anstsya.yu.s111@gmail.com gagal verifikasi CAPTCHA.
+[2026-12-16T14:37:55.928Z] PENDAFTARAN BARU: nini (SPMB-2027-9700) mendaftar. Kode aktivasi dibuat.
+=======
+>>>>>>> 95f9e2c (Samakan token CRFS dan update SPMB)
 [2026-12-16T06:35:24.147Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
 [2026-12-16T06:36:28.255Z] PENDAFTARAN BARU: Budi  (SPMB-2026-1429) berhasil mendaftar.
 [2026-12-16T07:01:10.810Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
@@ -88,3 +134,7 @@
 [2026-12-16T14:26:46.618Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
 [2026-12-16T14:47:18.544Z] SERVER START: Backend SPMB berjalan di http://localhost:3000
 [2026-12-16T14:48:46.347Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+<<<<<<< HEAD
+=======
+>>>>>>> 50faba9 (Samakan token CSRF dan update SPMB)
+>>>>>>> 95f9e2c (Samakan token CRFS dan update SPMB)
