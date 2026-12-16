@@ -74,3 +74,10 @@
 [2026-12-16T03:37:02.870Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
 [2026-12-16T03:37:31.351Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
 [2026-12-16T05:11:39.484Z] SERVER START: Backend SPMB berjalan di http://localhost:3000
+[2026-12-16T06:35:24.147Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
+[2026-12-16T06:36:28.255Z] PENDAFTARAN BARU: Budi  (SPMB-2026-1429) berhasil mendaftar.
+[2026-12-16T07:01:10.810Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
+[2026-12-16T08:16:01.244Z] PENDAFTARAN BARU: Diana Putri (SPMB-2026-5671) berhasil mendaftar.
+[2026-12-16T13:55:48.759Z] SERVER START: Backend SPMB berjalan di http://localhost:3000
+[2026-12-16T14:08:40.765Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-16T14:12:35.559Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.

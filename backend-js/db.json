@@ -38,5 +38,25 @@
     "fotoUrl": null,
     "password_setelah_di_hash": "$2b$10$dMHUP2CMuYPRbBTiF68lF.yJxryQJmXDX2iNzFKhhMrxSj0pJn/nK",
     "status": "Terdaftar"
+  },
+  {
+    "id": 1797402988254,
+    "noPendaftaran": "SPMB-2026-1429",
+    "namaLengkap": "Budi ",
+    "email": "budi123@gmail.com",
+    "jurusan": "MM",
+    "fotoUrl": null,
+    "password_setelah_di_hash": "$2b$10$zD5Wlnk3dfij01BNYbMwXe23yqttdQhHcAUbZ1t7CTTSnsC9B6soq",
+    "status": "Terdaftar"
+  },
+  {
+    "id": 1797408961242,
+    "noPendaftaran": "SPMB-2026-5671",
+    "namaLengkap": "Diana Putri",
+    "email": "diana@gmail.com",
+    "jurusan": "MM",
+    "fotoUrl": null,
+    "password_setelah_di_hash": "$2b$10$oTcR9jEaM6z7dRbvn0PQM.6ECfDUVua8Oboxvip2b/sGj8smMk6im",
+    "status": "Terdaftar"
   }
 ]
