@@ -64,7 +64,7 @@ const upload = multer({
 // [KEAMANAN 3: CSRF PROTECTION] Middleware cek token keamanan
 const cekCsrf = (req, res, next) => {
     const csrfToken = req.headers['x-csrf-token'];
-    if (!csrfToken || csrfToken !== 'SPMB-SECURE-2026') {
+    if (!csrfToken || csrfToken !== 'SPMB-SECURE-2027') {
         catatLog('PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.');
         return res.status(403).json({ error: 'Akses ditolak: Token CSRF tidak valid.' });
     }
@@ -148,7 +148,7 @@ app.post('/api/register', cekCsrf, (req, res) => {
 
             const siswaBaru = {
                 id: Date.now(),
-                noPendaftaran: `SPMB-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+                noPendaftaran: `SPMB-2027-${Math.floor(1000 + Math.random() * 9000)}`,
                 namaLengkap: String(namaLengkap).trim(),
                 email: String(email).trim().toLowerCase(),
                 jurusan,
