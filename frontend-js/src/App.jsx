@@ -19,6 +19,7 @@ function App() {
   // State Lihat/Sembunyikan Password
   const [showPassword, setShowPassword] = useState(false);
   const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [showSiswaPassword, setShowSiswaPassword] = useState(false);
 
   // State CAPTCHA Acak
   const [angka1, setAngka1] = useState(3);
@@ -30,14 +31,30 @@ function App() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  // State Portal Peserta (Aktivasi, Login, Dashboard)
+  const [siswaToken, setSiswaToken] = useState(sessionStorage.getItem('siswaToken') || '');
+  const [profilSiswa, setProfilSiswa] = useState(null);
+  const [pesertaMode, setPesertaMode] = useState('login'); // 'login' | 'aktivasi'
+  const [pesertaSubTab, setPesertaSubTab] = useState('kartu'); // 'kartu' | 'edit'
+  const [siswaLoginForm, setSiswaLoginForm] = useState({ identifier: '', password: '' });
+  const [aktivasiForm, setAktivasiForm] = useState({ email: '', kodeAktivasi: '' });
+  const [siswaEditForm, setSiswaEditForm] = useState({ namaLengkap: '', jurusan: 'RPL' });
+  const [siswaEditFoto, setSiswaEditFoto] = useState(null);
+  const [pesertaMsg, setPesertaMsg] = useState({ type: '', text: '' });
+  const [pesertaLoading, setPesertaLoading] = useState(false);
+
   // State Session & RBAC Admin
   const [adminToken, setAdminToken] = useState(sessionStorage.getItem('adminToken') || '');
   const [loginData, setLoginData] = useState({ username: '', password: '' });
   const [adminLogs, setAdminLogs] = useState('');
   const [adminMsg, setAdminMsg] = useState('');
 
-  // State Edit Data Siswa di Panel Admin
+  // State Fitur Tambahan Admin (Edit, Detail Foto, Search, Filter)
   const [editSiswaData, setEditSiswaData] = useState(null);
+  const [detailSiswaData, setDetailSiswaData] = useState(null);
+  const [searchAdmin, setSearchAdmin] = useState('');
+  const [filterJurusan, setFilterJurusan] = useState('ALL');
+  const [filterStatus, setFilterStatus] = useState('ALL');
 
   const buatCaptchaBaru = () => {
     setAngka1(Math.floor(Math.random() * 9) + 1);
@@ -54,9 +71,35 @@ function App() {
     }
   };
 
+  const fetchProfilSiswa = async (token = siswaToken) => {
+    if (!token) return;
+    try {
+      const res = await fetch('http://localhost:3000/api/siswa/me', {
+        headers: { 'x-siswa-token': token }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setProfilSiswa(data.profil);
+        setSiswaEditForm({
+          namaLengkap: data.profil.namaLengkap,
+          jurusan: data.profil.jurusan
+        });
+      } else {
+        sessionStorage.removeItem('siswaToken');
+        setSiswaToken('');
+        setProfilSiswa(null);
+      }
+    } catch (err) {
+      console.error('Gagal memuat profil peserta:', err);
+    }
+  };
+
   useEffect(() => {
     fetchPendaftar();
     buatCaptchaBaru();
+    if (siswaToken) {
+      fetchProfilSiswa(siswaToken);
+    }
   }, []);
 
   const handleChange = (e) => {
@@ -92,12 +135,16 @@ function App() {
 
       if (response.ok) {
         setPendaftarTerakhir(data.dataPendaftar);
-        setListPendaftar((prev) => [...prev, data.dataPendaftar]);
+        setAktivasiForm({
+          email: data.dataPendaftar.email,
+          kodeAktivasi: data.dataPendaftar.kodeAktivasi || ''
+        });
+        fetchPendaftar();
         setFormData({ namaLengkap: '', email: '', jurusan: 'RPL', password: '', captchaJawaban: '' });
         setFileFoto(null);
         setShowPassword(false);
         buatCaptchaBaru();
-        setActiveTab('kartu'); 
+        setActiveTab('kartu');
       } else {
         setError(data.error || 'Registrasi gagal.');
         buatCaptchaBaru();
@@ -107,6 +154,119 @@ function App() {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Fungsi Portal Peserta: Aktivasi Akun
+  const handleAktivasiAkun = async (e) => {
+    e.preventDefault();
+    setPesertaMsg({ type: '', text: '' });
+    setPesertaLoading(true);
+    try {
+      const res = await fetch('http://localhost:3000/api/siswa/aktivasi', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-csrf-token': 'SPMB-SECURE-2026'
+        },
+        body: JSON.stringify(aktivasiForm)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setPesertaMsg({ type: 'success', text: data.message });
+        setSiswaLoginForm({ ...siswaLoginForm, identifier: aktivasiForm.email });
+        setPesertaMode('login');
+        fetchPendaftar();
+      } else {
+        setPesertaMsg({ type: 'error', text: data.error });
+      }
+    } catch (err) {
+      setPesertaMsg({ type: 'error', text: 'Gagal terhubung ke server.' });
+    } finally {
+      setPesertaLoading(false);
+    }
+  };
+
+  // Fungsi Portal Peserta: Login
+  const handleSiswaLogin = async (e) => {
+    e.preventDefault();
+    setPesertaMsg({ type: '', text: '' });
+    setPesertaLoading(true);
+    try {
+      const res = await fetch('http://localhost:3000/api/siswa/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-csrf-token': 'SPMB-SECURE-2026'
+        },
+        body: JSON.stringify(siswaLoginForm)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        sessionStorage.setItem('siswaToken', data.siswaToken);
+        setSiswaToken(data.siswaToken);
+        setProfilSiswa(data.profil);
+        setSiswaEditForm({
+          namaLengkap: data.profil.namaLengkap,
+          jurusan: data.profil.jurusan
+        });
+        setSiswaLoginForm({ identifier: '', password: '' });
+        setPesertaMsg({ type: '', text: '' });
+      } else {
+        setPesertaMsg({ type: 'error', text: data.error });
+        if (data.needActivation && data.email) {
+          setAktivasiForm((prev) => ({ ...prev, email: data.email }));
+          setPesertaMode('aktivasi');
+        }
+      }
+    } catch (err) {
+      setPesertaMsg({ type: 'error', text: 'Gagal terhubung ke server.' });
+    } finally {
+      setPesertaLoading(false);
+    }
+  };
+
+  // Fungsi Portal Peserta: Update Biodata & Foto
+  const handleSiswaUpdate = async (e) => {
+    e.preventDefault();
+    setPesertaMsg({ type: '', text: '' });
+    setPesertaLoading(true);
+    try {
+      const payload = new FormData();
+      payload.append('namaLengkap', siswaEditForm.namaLengkap);
+      payload.append('jurusan', siswaEditForm.jurusan);
+      if (siswaEditFoto) {
+        payload.append('foto', siswaEditFoto);
+      }
+
+      const res = await fetch('http://localhost:3000/api/siswa/update', {
+        method: 'PUT',
+        headers: {
+          'x-csrf-token': 'SPMB-SECURE-2026',
+          'x-siswa-token': siswaToken
+        },
+        body: payload
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setProfilSiswa(data.profil);
+        setSiswaEditFoto(null);
+        setPesertaMsg({ type: 'success', text: data.message });
+        fetchPendaftar();
+      } else {
+        setPesertaMsg({ type: 'error', text: data.error });
+      }
+    } catch (err) {
+      setPesertaMsg({ type: 'error', text: 'Gagal memperbarui data.' });
+    } finally {
+      setPesertaLoading(false);
+    }
+  };
+
+  const handleSiswaLogout = () => {
+    sessionStorage.removeItem('siswaToken');
+    setSiswaToken('');
+    setProfilSiswa(null);
+    setPesertaMsg({ type: '', text: '' });
   };
 
   // Fungsi Login Admin (Session & RBAC)
@@ -144,6 +304,7 @@ function App() {
     setAdminLogs('');
     setAdminMsg('');
     setEditSiswaData(null);
+    setDetailSiswaData(null);
   };
 
   const fetchLogs = async (token = adminToken) => {
@@ -202,6 +363,30 @@ function App() {
     }
   };
 
+  // Fungsi Admin: Aktivasi Manual Akun Siswa
+  const handleAdminAktivasiManual = async (siswa) => {
+    try {
+      const res = await fetch(`http://localhost:3000/api/admin/siswa/${String(siswa.id)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-csrf-token': 'SPMB-SECURE-2026',
+          'x-session-token': adminToken
+        },
+        body: JSON.stringify({ ...siswa, akunAktif: true })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setAdminMsg(`Akun ${siswa.namaLengkap} berhasil diaktifkan secara manual.`);
+        setDetailSiswaData(data.dataSiswa);
+        fetchPendaftar();
+        fetchLogs();
+      }
+    } catch (err) {
+      setAdminMsg('Gagal mengaktifkan akun siswa.');
+    }
+  };
+
   // Fungsi Admin: Hapus Siswa
   const handleDeleteSiswa = async (id) => {
     if (!window.confirm('Yakin ingin menghapus data siswa ini?')) return;
@@ -216,6 +401,9 @@ function App() {
       const data = await res.json();
       if (res.ok) {
         setAdminMsg(data.message);
+        if (detailSiswaData && String(detailSiswaData.id) === String(id)) {
+          setDetailSiswaData(null);
+        }
         fetchPendaftar();
         fetchLogs();
       } else {
@@ -224,6 +412,33 @@ function App() {
     } catch (err) {
       setAdminMsg('Gagal menghapus siswa.');
     }
+  };
+
+  // Fungsi Admin: Export Data Pendaftar ke CSV (Excel)
+  const handleExportCsv = () => {
+    if (listPendaftar.length === 0) {
+      setAdminMsg('Belum ada data pendaftar untuk di-export.');
+      return;
+    }
+    const headers = ['No. Pendaftaran', 'Nama Lengkap', 'Email', 'Jurusan', 'Status Akun', 'Status Seleksi'];
+    const rows = listPendaftar.map((s) => [
+      s.noPendaftaran,
+      `"${String(s.namaLengkap || '').replace(/"/g, '""')}"`,
+      s.email,
+      s.jurusan,
+      s.akunAktif === false ? 'Belum Aktivasi' : 'Aktif',
+      s.status
+    ]);
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `Rekap-Pendaftar-SPMB-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const scrollKe = (id) => {
@@ -240,13 +455,30 @@ function App() {
     return 'badge-gold-soft';
   };
 
+  // Data Filter & Statistik Admin
+  const totalPendaftar = listPendaftar.length;
+  const totalAktif = listPendaftar.filter((s) => s.akunAktif !== false).length;
+  const totalDiterima = listPendaftar.filter((s) => s.status === 'Diterima').length;
+  const totalMenunggu = listPendaftar.filter((s) => s.status === 'Terdaftar').length;
+
+  const filteredPendaftar = listPendaftar.filter((s) => {
+    const q = searchAdmin.toLowerCase();
+    const matchText =
+      (s.namaLengkap && s.namaLengkap.toLowerCase().includes(q)) ||
+      (s.noPendaftaran && s.noPendaftaran.toLowerCase().includes(q)) ||
+      (s.email && s.email.toLowerCase().includes(q));
+    const matchJurusan = filterJurusan === 'ALL' || s.jurusan === filterJurusan;
+    const matchStatus = filterStatus === 'ALL' || s.status === filterStatus;
+    return matchText && matchJurusan && matchStatus;
+  });
+
   return (
     <div className="min-vh-100 d-flex flex-column" style={{ backgroundColor: 'var(--bg-page)' }}>
 
       {/* ================= NAVBAR ================= */}
       <nav className="navbar navbar-expand-lg sticky-top no-print" style={{ backgroundColor: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(10px)', borderBottom: '1px solid var(--line)' }}>
         <div className="container py-1">
-          <a className="navbar-brand d-flex align-items-center gap-2" href="#beranda" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+          <a className="navbar-brand d-flex align-items-center gap-2" href="#beranda" onClick={(e) => { e.preventDefault(); setActiveTab('form'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
             <span className="d-inline-flex align-items-center justify-content-center rounded-3" style={{ width: '40px', height: '40px', background: 'linear-gradient(135deg, var(--navy-700), var(--royal-500))' }}>
               <i className="bi bi-mortarboard-fill fs-5 text-warning"></i>
             </span>
@@ -261,7 +493,7 @@ function App() {
           <div className="collapse navbar-collapse" id="navMenu">
             <ul className="navbar-nav ms-auto align-items-lg-center gap-lg-1 fw-semibold" style={{ fontSize: '0.92rem' }}>
               <li className="nav-item">
-                <a className="nav-link" style={{ color: 'var(--ink-soft)' }} href="#beranda" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Beranda</a>
+                <a className="nav-link" style={{ color: 'var(--ink-soft)' }} href="#beranda" onClick={(e) => { e.preventDefault(); setActiveTab('form'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Beranda</a>
               </li>
               <li className="nav-item">
                 <a className="nav-link" style={{ color: 'var(--ink-soft)' }} href="#alur" onClick={(e) => { e.preventDefault(); scrollKe('alur'); }}>Alur Pendaftaran</a>
@@ -273,6 +505,20 @@ function App() {
                 <a className="nav-link" style={{ color: 'var(--ink-soft)' }} href="#faq" onClick={(e) => { e.preventDefault(); scrollKe('faq'); }}>FAQ</a>
               </li>
               <li className="nav-item ms-lg-2 mt-2 mt-lg-0">
+                <button
+                  type="button"
+                  className="btn btn-ghost-navy btn-sm px-3 py-2 rounded-pill"
+                  onClick={() => {
+                    setPesertaMsg({ type: '', text: '' });
+                    setActiveTab('peserta');
+                    if (siswaToken) fetchProfilSiswa();
+                  }}
+                >
+                  <i className="bi bi-person-circle me-1"></i>
+                  {profilSiswa ? profilSiswa.namaLengkap.split(' ')[0] : 'Portal Peserta'}
+                </button>
+              </li>
+              <li className="nav-item ms-lg-1 mt-2 mt-lg-0">
                 <a
                   className="btn btn-grad-gold btn-sm px-4 py-2 rounded-pill"
                   href="#formulir"
@@ -303,8 +549,8 @@ function App() {
                     Seleksi Penerimaan<br />Murid Baru <span style={{ color: 'var(--gold-400)' }}>2026/2027</span>
                   </h1>
                   <p className="mb-4" style={{ color: '#c7d2e4', fontSize: '1.05rem', maxWidth: '34rem' }}>
-                    Portal pendaftaran resmi. Lengkapi formulir online, unggah pas foto, dan dapatkan
-                    kartu bukti pendaftaran secara instan. Proses transparan, aman, dan dapat dipantau kapan saja.
+                    Portal pendaftaran resmi. Lengkapi formulir online, aktivasi akun peserta, dan pantau
+                    status kelulusan maupun cetak kartu ujian kapan saja melalui dashboard pribadi Anda.
                   </p>
                   <div className="d-flex flex-wrap gap-3 align-items-center">
                     <a
@@ -314,14 +560,17 @@ function App() {
                     >
                       Daftar Sekarang <i className="bi bi-arrow-right ms-1"></i>
                     </a>
-                    <a
+                    <button
+                      type="button"
                       className="btn btn-lg px-4 rounded-pill text-white"
                       style={{ border: '1.5px solid rgba(255,255,255,0.4)' }}
-                      href="#alur"
-                      onClick={(e) => { e.preventDefault(); scrollKe('alur'); }}
+                      onClick={() => {
+                        setPesertaMsg({ type: '', text: '' });
+                        setActiveTab('peserta');
+                      }}
                     >
-                      Lihat Alur Pendaftaran
-                    </a>
+                      <i className="bi bi-person-check me-2"></i>Cek Status / Login Akun
+                    </button>
                   </div>
                   <div className="d-flex flex-wrap gap-4 mt-4 pt-2" style={{ color: '#c7d2e4', fontSize: '0.88rem' }}>
                     <span><i className="bi bi-shield-check me-1" style={{ color: 'var(--gold-400)' }}></i>Data terenkripsi (Bcrypt)</span>
@@ -342,8 +591,8 @@ function App() {
                         <i className="bi bi-card-checklist fs-5" style={{ color: 'var(--emerald-600)' }}></i>
                       </span>
                       <span>
-                        <span className="fw-bold d-block lh-1" style={{ color: 'var(--navy-800)' }}>Kartu Bukti Instan</span>
-                        <span className="small" style={{ color: 'var(--ink-mute)' }}>Tersedia segera setelah mendaftar</span>
+                        <span className="fw-bold d-block lh-1" style={{ color: 'var(--navy-800)' }}>Portal Akun Siswa</span>
+                        <span className="small" style={{ color: 'var(--ink-mute)' }}>Pantau seleksi &amp; edit berkas mandiri</span>
                       </span>
                     </div>
                   </div>
@@ -361,10 +610,10 @@ function App() {
             </div>
             <div className="row g-4">
               {[
-                { n: 1, icon: 'bi-pencil-square', t: 'Isi Formulir Online', d: 'Lengkapi data diri, email aktif, dan pilih kompetensi keahlian yang diminati.' },
-                { n: 2, icon: 'bi-cloud-arrow-up', t: 'Unggah Pas Foto', d: 'Siapkan pas foto format JPG/PNG maksimal 2MB, lalu unggah melalui formulir.' },
-                { n: 3, icon: 'bi-card-checklist', t: 'Dapatkan Kartu Bukti', d: 'Kartu bukti pendaftaran dengan nomor peserta muncul otomatis setelah submit.' },
-                { n: 4, icon: 'bi-megaphone', t: 'Pengumuman Seleksi', d: 'Pantau status kelulusan melalui tabel pengumuman pada halaman utama portal.' },
+                { n: 1, icon: 'bi-pencil-square', t: 'Isi Formulir & Foto', d: 'Lengkapi data diri, pilih jurusan, dan unggah pas foto format JPG/PNG maksimal 2MB.' },
+                { n: 2, icon: 'bi-key-fill', t: 'Aktivasi Akun', d: 'Gunakan kode aktivasi 6 digit yang muncul setelah mendaftar untuk mengaktifkan akun.' },
+                { n: 3, icon: 'bi-person-badge', t: 'Masuk Portal Peserta', d: 'Login menggunakan email dan password untuk mencetak kartu bukti atau memperbaiki biodata.' },
+                { n: 4, icon: 'bi-megaphone', t: 'Pantau Pengumuman', d: 'Cek hasil verifikasi dan kelulusan secara langsung melalui dashboard akun pribadi.' },
               ].map((s) => (
                 <div className="col-sm-6 col-lg-3" key={s.n}>
                   <div className="step-card">
@@ -395,7 +644,7 @@ function App() {
                   <div className="card-surface p-3 d-flex align-items-center gap-3 mt-4">
                     <i className="bi bi-exclamation-circle-fill fs-4" style={{ color: 'var(--gold-600)' }}></i>
                     <small style={{ color: 'var(--ink-soft)' }}>
-                      Simpan nomor pendaftaran Anda setelah mendaftar — nomor ini digunakan untuk memantau status seleksi.
+                      Simpan nomor pendaftaran dan kode aktivasi Anda setelah mendaftar untuk mengakses Portal Peserta.
                     </small>
                   </div>
                 </div>
@@ -406,7 +655,7 @@ function App() {
                       { t: 'Batas Akhir Unggah Berkas', d: '30 April 2026', icon: 'bi-cloud-arrow-up' },
                       { t: 'Tes Seleksi & Wawancara', d: '10 - 15 Mei 2026', icon: 'bi-journal-check' },
                       { t: 'Pengumuman Hasil Seleksi', d: '20 Mei 2026', icon: 'bi-megaphone' },
-                      { t: 'Daftar Ulang Mahasiswa/Murid Baru', d: '21 - 31 Mei 2026', icon: 'bi-clipboard-check' },
+                      { t: 'Daftar Ulang Murid Baru', d: '21 - 31 Mei 2026', icon: 'bi-clipboard-check' },
                     ].map((j, i, arr) => (
                       <div className="timeline-item" key={j.t}>
                         <span className="timeline-dot"></span>
@@ -505,12 +754,12 @@ function App() {
                   <div className="accordion faq-accordion" id="faqAccordion">
                     {[
                       {
-                        q: 'Apa saja syarat untuk mendaftar?',
-                        a: 'Calon pendaftar hanya perlu menyiapkan email aktif dan pas foto berformat JPG/PNG maksimal 2MB. Seluruh proses dilakukan online melalui formulir di halaman ini.',
+                        q: 'Bagaimana cara mengaktifkan akun peserta setelah mendaftar?',
+                        a: 'Setelah mengirim formulir pendaftaran, sistem akan menampilkan Kode Aktivasi 6 digit pada halaman Kartu Bukti. Klik tombol Aktivasi Akun dan masukkan email beserta kode tersebut.',
                       },
                       {
-                        q: 'Bagaimana cara mendapatkan kartu bukti pendaftaran?',
-                        a: 'Setelah formulir berhasil dikirim, kartu bukti pendaftaran berisi nomor peserta muncul otomatis dan dapat langsung dicetak dari halaman tersebut.',
+                        q: 'Apa fungsi Portal Akun Peserta?',
+                        a: 'Melalui Portal Peserta, calon siswa dapat memantau status seleksi secara pribadi, mencetak ulang kartu bukti pendaftaran, serta memperbaiki biodata atau pas foto sebelum seleksi ditutup.',
                       },
                       {
                         q: 'Apakah data pribadi saya aman?',
@@ -518,11 +767,7 @@ function App() {
                       },
                       {
                         q: 'Kapan hasil seleksi diumumkan?',
-                        a: 'Hasil seleksi diumumkan pada 20 Mei 2026 dan dapat dipantau melalui tabel Status Seleksi di halaman utama portal ini.',
-                      },
-                      {
-                        q: 'Bisakah saya mengubah pilihan jurusan setelah mendaftar?',
-                        a: 'Perubahan data dapat dilakukan dengan menghubungi panitia melalui kanal resmi sekolah sebelum masa pendaftaran ditutup.',
+                        a: 'Hasil seleksi diumumkan pada 20 Mei 2026 dan dapat dipantau melalui Portal Peserta maupun tabel Status Seleksi di halaman utama.',
                       },
                     ].map((f, i) => (
                       <div className="accordion-item" key={f.q}>
@@ -608,7 +853,7 @@ function App() {
                       <label className="form-label">Pilihan Kompetensi Keahlian</label>
                       <select className="form-select" name="jurusan" value={formData.jurusan} onChange={handleChange}>
                         <option value="RPL">Rekayasa Perangkat Lunak (RPL)</option>
-                        <option value="TKJ">Teknik Komputer & Jaringan (TKJ)</option>
+                        <option value="TKJ">Teknik Komputer &amp; Jaringan (TKJ)</option>
                         <option value="MM">Multimedia / DKV</option>
                       </select>
                     </div>
@@ -623,9 +868,8 @@ function App() {
                       />
                     </div>
 
-                    {/* PASSWORD DENGAN TOMBOL MATA (LIHAT / SEMBUNYIKAN) */}
                     <div className="mb-3">
-                      <label className="form-label">Password Akun</label>
+                      <label className="form-label">Password Akun Peserta</label>
                       <div className="input-group">
                         <span className="input-group-text"><i className="bi bi-lock"></i></span>
                         <input
@@ -634,7 +878,7 @@ function App() {
                           name="password"
                           value={formData.password}
                           onChange={handleChange}
-                          placeholder="Minimal 8 karakter"
+                          placeholder="Digunakan untuk login ke Portal Peserta"
                           required
                         />
                         <button
@@ -675,13 +919,22 @@ function App() {
                           Memproses &amp; Mengamankan Data...
                         </>
                       ) : (
-                        <>Daftar Sekarang <i className="bi bi-arrow-right ms-1"></i></>
+                        <>Daftar &amp; Buat Akun <i className="bi bi-arrow-right ms-1"></i></>
                       )}
                     </button>
                   </form>
 
-                  {/* TOMBOL PANEL ADMIN DI PALING BAWAH HALAMAN FORMULIR */}
-                  <div className="mt-4 pt-3 text-center" style={{ borderTop: '1px solid var(--line)' }}>
+                  <div className="mt-4 pt-3 d-flex flex-wrap justify-content-center gap-2" style={{ borderTop: '1px solid var(--line)' }}>
+                    <button
+                      type="button"
+                      className="btn btn-grad-navy btn-sm px-4 rounded-pill"
+                      onClick={() => {
+                        setPesertaMsg({ type: '', text: '' });
+                        setActiveTab('peserta');
+                      }}
+                    >
+                      <i className="bi bi-person-check me-1"></i> Sudah Daftar? Aktivasi / Login Peserta
+                    </button>
                     <button
                       type="button"
                       className="btn btn-ghost-navy btn-sm px-4 rounded-pill"
@@ -701,7 +954,7 @@ function App() {
         </main>
       )}
 
-      {/* ================= HALAMAN 2: KARTU BUKTI PENDAFTARAN ================= */}
+      {/* ================= HALAMAN 2: KARTU BUKTI & KODE AKTIVASI ================= */}
       {activeTab === 'kartu' && pendaftarTerakhir && (
         <main className="flex-grow-1 section-pad">
           <div className="container">
@@ -711,9 +964,41 @@ function App() {
                   <span className="badge badge-emerald-soft badge-status mb-3">
                     <i className="bi bi-check-circle me-1"></i>Pendaftaran Berhasil
                   </span>
-                  <h2 className="font-serif-academic fw-bold" style={{ color: 'var(--navy-800)' }}>Simpan Kartu Bukti Anda</h2>
-                  <p style={{ color: 'var(--ink-mute)' }}>Cetak atau simpan kartu ini sebagai tanda bukti resmi pendaftaran.</p>
+                  <h2 className="font-serif-academic fw-bold" style={{ color: 'var(--navy-800)' }}>Simpan Kartu Bukti &amp; Kode Aktivasi</h2>
+                  <p style={{ color: 'var(--ink-mute)' }}>Gunakan kode aktivasi di bawah ini untuk mengaktifkan akun peserta Anda.</p>
                 </div>
+
+                {/* KOTAK KODE AKTIVASI AKUN */}
+                {pendaftarTerakhir.kodeAktivasi && (
+                  <div className="card-surface p-4 mb-4 no-print" style={{ borderLeft: '5px solid var(--gold-500)', background: '#fffbeb' }}>
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                      <div>
+                        <span className="text-uppercase fw-bold d-block" style={{ fontSize: '0.75rem', color: 'var(--gold-600)', letterSpacing: '0.08em' }}>
+                          <i className="bi bi-key-fill me-1"></i>Kode Aktivasi Akun Peserta Anda
+                        </span>
+                        <span className="fs-3 fw-bold mono d-block mt-1" style={{ color: 'var(--navy-800)', letterSpacing: '0.18em' }}>
+                          {pendaftarTerakhir.kodeAktivasi}
+                        </span>
+                        <small style={{ color: 'var(--ink-soft)' }}>Catat kode 6 digit ini untuk mengaktifkan akun dan masuk ke Portal Peserta.</small>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-grad-gold btn-sm px-4 py-2 rounded-pill fw-bold"
+                        onClick={() => {
+                          setAktivasiForm({
+                            email: pendaftarTerakhir.email,
+                            kodeAktivasi: pendaftarTerakhir.kodeAktivasi
+                          });
+                          setPesertaMode('aktivasi');
+                          setPesertaMsg({ type: '', text: '' });
+                          setActiveTab('peserta');
+                        }}
+                      >
+                        Aktivasi Akun Sekarang <i className="bi bi-arrow-right ms-1"></i>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="ticket-card bg-white">
                   <div className="ticket-strip"></div>
@@ -755,15 +1040,14 @@ function App() {
                           <td><span className="badge badge-navy-soft badge-status">{pendaftarTerakhir.jurusan}</span></td>
                         </tr>
                         <tr>
-                          <th style={{ background: 'var(--royal-050)', color: 'var(--navy-800)' }}>Bcrypt Password Hash</th>
-                          <td><small className="mono" style={{ color: 'var(--ink-mute)' }}>{pendaftarTerakhir.password_setelah_di_hash}</small></td>
+                          <th style={{ background: 'var(--royal-050)', color: 'var(--navy-800)' }}>Status Akun</th>
+                          <td><span className="badge badge-gold-soft badge-status">Menunggu Aktivasi</span></td>
                         </tr>
                       </tbody>
                     </table>
                   </div>
                 </div>
 
-                {/* BAGIAN PALING BAWAH KARTU: TOMBOL KE DAFTAR SISWA, CETAK, & DAFTAR LAGI */}
                 <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mt-4 no-print">
                   <button
                     className="btn btn-ghost-navy btn-sm px-3 rounded-pill"
@@ -868,12 +1152,410 @@ function App() {
         </main>
       )}
 
+      {/* ================= HALAMAN 5 (BARU): PORTAL AKUN PESERTA ================= */}
+      {activeTab === 'peserta' && (
+        <main className="flex-grow-1 section-pad">
+          <div className="container">
+            <div className="row justify-content-center">
+              <div className="col-lg-9">
+
+                {!siswaToken || !profilSiswa ? (
+                  /* ---------- FORM LOGIN / AKTIVASI AKUN PESERTA ---------- */
+                  <div className="card-surface card-top-gold p-4 p-md-5 mx-auto" style={{ maxWidth: '490px' }}>
+                    <div className="text-center mb-4">
+                      <span className="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style={{ width: '56px', height: '56px', background: 'var(--royal-050)' }}>
+                        <i className={`bi ${pesertaMode === 'login' ? 'bi-person-check' : 'bi-key-fill'} fs-4`} style={{ color: 'var(--navy-700)' }}></i>
+                      </span>
+                      <h4 className="font-serif-academic fw-bold mb-1" style={{ color: 'var(--navy-800)' }}>
+                        {pesertaMode === 'login' ? 'Login Portal Peserta' : 'Aktivasi Akun Peserta'}
+                      </h4>
+                      <p className="mb-0" style={{ color: 'var(--ink-mute)', fontSize: '0.9rem' }}>
+                        {pesertaMode === 'login'
+                          ? 'Masuk untuk memantau status kelulusan & kartu ujian Anda.'
+                          : 'Masukkan email terdaftar dan kode aktivasi 6 digit.'}
+                      </p>
+                    </div>
+
+                    {/* Tombol Switch Login / Aktivasi */}
+                    <div className="d-flex gap-2 p-1 rounded-pill mb-4" style={{ background: 'var(--royal-050)' }}>
+                      <button
+                        type="button"
+                        className={`btn btn-sm flex-fill rounded-pill fw-semibold ${pesertaMode === 'login' ? 'btn-grad-navy' : 'btn-ghost-navy border-0'}`}
+                        onClick={() => { setPesertaMode('login'); setPesertaMsg({ type: '', text: '' }); }}
+                      >
+                        Masuk Akun
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-sm flex-fill rounded-pill fw-semibold ${pesertaMode === 'aktivasi' ? 'btn-grad-gold' : 'btn-ghost-navy border-0'}`}
+                        onClick={() => { setPesertaMode('aktivasi'); setPesertaMsg({ type: '', text: '' }); }}
+                      >
+                        Aktivasi Akun
+                      </button>
+                    </div>
+
+                    {pesertaMsg.text && (
+                      <div
+                        className="alert d-flex align-items-start gap-2 py-2 small mb-3"
+                        style={{
+                          background: pesertaMsg.type === 'success' ? 'var(--emerald-100)' : '#fde2e2',
+                          color: pesertaMsg.type === 'success' ? 'var(--emerald-600)' : '#b42323',
+                          border: 'none',
+                          borderRadius: '10px'
+                        }}
+                      >
+                        <i className={`bi ${pesertaMsg.type === 'success' ? 'bi-check-circle-fill' : 'bi-x-circle-fill'} mt-1`}></i>
+                        <div>{pesertaMsg.text}</div>
+                      </div>
+                    )}
+
+                    {pesertaMode === 'login' ? (
+                      <form onSubmit={handleSiswaLogin}>
+                        <div className="mb-3">
+                          <label className="form-label">Email atau Nomor Pendaftaran</label>
+                          <div className="input-group">
+                            <span className="input-group-text"><i className="bi bi-envelope"></i></span>
+                            <input
+                              type="text"
+                              className="form-control"
+                              placeholder="contoh@email.com atau SPMB-2026-xxxx"
+                              value={siswaLoginForm.identifier}
+                              onChange={(e) => setSiswaLoginForm({ ...siswaLoginForm, identifier: e.target.value })}
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="mb-4">
+                          <label className="form-label">Password Akun</label>
+                          <div className="input-group">
+                            <span className="input-group-text"><i className="bi bi-lock"></i></span>
+                            <input
+                              type={showSiswaPassword ? 'text' : 'password'}
+                              className="form-control"
+                              placeholder="Masukkan password saat mendaftar"
+                              value={siswaLoginForm.password}
+                              onChange={(e) => setSiswaLoginForm({ ...siswaLoginForm, password: e.target.value })}
+                              required
+                            />
+                            <button
+                              type="button"
+                              className="btn btn-ghost-navy"
+                              onClick={() => setShowSiswaPassword(!showSiswaPassword)}
+                              tabIndex={-1}
+                            >
+                              <i className={`bi ${showSiswaPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        <button type="submit" className="btn btn-grad-navy w-100 py-2 rounded-pill fw-semibold" disabled={pesertaLoading}>
+                          {pesertaLoading ? 'Memeriksa Akun...' : 'Masuk ke Dashboard Peserta'}
+                        </button>
+                      </form>
+                    ) : (
+                      <form onSubmit={handleAktivasiAkun}>
+                        <div className="mb-3">
+                          <label className="form-label">Email Terdaftar</label>
+                          <div className="input-group">
+                            <span className="input-group-text"><i className="bi bi-envelope"></i></span>
+                            <input
+                              type="email"
+                              className="form-control"
+                              placeholder="nama@email.com"
+                              value={aktivasiForm.email}
+                              onChange={(e) => setAktivasiForm({ ...aktivasiForm, email: e.target.value })}
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="mb-4">
+                          <label className="form-label">Kode Aktivasi (6 Digit)</label>
+                          <div className="input-group">
+                            <span className="input-group-text"><i className="bi bi-key"></i></span>
+                            <input
+                              type="text"
+                              maxLength={6}
+                              className="form-control mono fw-bold"
+                              placeholder="Contoh: 482910"
+                              value={aktivasiForm.kodeAktivasi}
+                              onChange={(e) => setAktivasiForm({ ...aktivasiForm, kodeAktivasi: e.target.value })}
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <button type="submit" className="btn btn-grad-gold w-100 py-2 rounded-pill fw-bold" disabled={pesertaLoading}>
+                          {pesertaLoading ? 'Mengaktifkan...' : 'Aktivasi Akun Sekarang'}
+                        </button>
+                      </form>
+                    )}
+
+                    <div className="text-center mt-4 pt-3" style={{ borderTop: '1px solid var(--line)' }}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost-navy btn-sm px-4 rounded-pill"
+                        onClick={() => setActiveTab('form')}
+                      >
+                        <i className="bi bi-arrow-left me-1"></i> Kembali ke Beranda
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  /* ---------- DASHBOARD PRIBADI PESERTA ---------- */
+                  <div>
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
+                      <div>
+                        <span className="badge badge-emerald-soft badge-status mb-1">
+                          <i className="bi bi-patch-check-fill me-1"></i>Akun Teraktivasi
+                        </span>
+                        <h4 className="font-serif-academic fw-bold mb-0" style={{ color: 'var(--navy-800)' }}>
+                          Halo, {profilSiswa.namaLengkap}
+                        </h4>
+                        <small style={{ color: 'var(--ink-mute)' }}>Nomor Peserta: <strong className="mono">{profilSiswa.noPendaftaran}</strong></small>
+                      </div>
+                      <div className="d-flex gap-2">
+                        <button className="btn btn-ghost-navy btn-sm px-3 rounded-pill" onClick={() => fetchProfilSiswa()}>
+                          <i className="bi bi-arrow-clockwise me-1"></i> Cek Pembaruan
+                        </button>
+                        <button
+                          className="btn btn-sm px-3 rounded-pill"
+                          style={{ background: '#fde2e2', color: '#b42323', border: 'none', fontWeight: 600 }}
+                          onClick={handleSiswaLogout}
+                        >
+                          <i className="bi bi-box-arrow-left me-1"></i> Keluar
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* BANNER PENGUMUMAN STATUS KELULUSAN PESERTA */}
+                    <div
+                      className="card-surface p-4 mb-4 no-print"
+                      style={{
+                        borderLeft: `5px solid ${
+                          profilSiswa.status === 'Diterima'
+                            ? 'var(--emerald-600)'
+                            : profilSiswa.status === 'Tidak Diterima'
+                            ? '#b42323'
+                            : 'var(--gold-500)'
+                        }`
+                      }}
+                    >
+                      <div className="d-flex align-items-start gap-3">
+                        <span
+                          className="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                          style={{
+                            width: '46px',
+                            height: '46px',
+                            background:
+                              profilSiswa.status === 'Diterima'
+                                ? 'var(--emerald-100)'
+                                : profilSiswa.status === 'Tidak Diterima'
+                                ? '#fde2e2'
+                                : '#fef3c7'
+                          }}
+                        >
+                          <i
+                            className={`bi fs-4 ${
+                              profilSiswa.status === 'Diterima'
+                                ? 'bi-trophy-fill text-success'
+                                : profilSiswa.status === 'Tidak Diterima'
+                                ? 'bi-x-circle-fill text-danger'
+                                : 'bi-hourglass-split text-warning'
+                            }`}
+                          ></i>
+                        </span>
+                        <div>
+                          <h6 className="fw-bold mb-1" style={{ color: 'var(--navy-800)' }}>
+                            Status Seleksi Saat Ini:{' '}
+                            <span className={`badge badge-status ms-1 ${statusBadge(profilSiswa.status)}`}>
+                              {profilSiswa.status}
+                            </span>
+                          </h6>
+                          <p className="mb-0 small" style={{ color: 'var(--ink-soft)' }}>
+                            {profilSiswa.status === 'Diterima'
+                              ? 'Selamat! Anda dinyatakan DITERIMA sebagai calon murid baru. Silakan cetak kartu bukti pendaftaran untuk keperluan daftar ulang.'
+                              : profilSiswa.status === 'Tidak Diterima'
+                              ? 'Mohon maaf, Anda belum lolos pada seleksi gelombang ini. Tetap semangat dan hubungi panitia jika memerlukan informasi lebih lanjut.'
+                              : 'Berkas pendaftaran Anda telah diterima dan sedang dalam tahap verifikasi panitia. Pantau halaman ini secara berkala.'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* PROGRESS TRACKER 4 TAHAP */}
+                    <div className="card-surface p-4 mb-4 no-print">
+                      <h6 className="fw-bold mb-3" style={{ color: 'var(--navy-800)' }}>Progres Pendaftaran Anda</h6>
+                      <div className="row g-2 text-center">
+                        {[
+                          { label: '1. Registrasi Online', done: true },
+                          { label: '2. Aktivasi Akun', done: true },
+                          { label: '3. Verifikasi Panitia', done: profilSiswa.status !== 'Terdaftar' },
+                          { label: '4. Pengumuman Akhir', done: profilSiswa.status === 'Diterima' || profilSiswa.status === 'Tidak Diterima' }
+                        ].map((step) => (
+                          <div className="col-6 col-md-3" key={step.label}>
+                            <div
+                              className="p-2 rounded-3 small fw-semibold"
+                              style={{
+                                background: step.done ? 'var(--emerald-100)' : 'var(--royal-050)',
+                                color: step.done ? 'var(--emerald-600)' : 'var(--ink-mute)'
+                              }}
+                            >
+                              <i className={`bi ${step.done ? 'bi-check-circle-fill' : 'bi-clock'} me-1`}></i>
+                              {step.label}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* SUB MENU DASHBOARD PESERTA */}
+                    <div className="d-flex gap-2 mb-3 no-print">
+                      <button
+                        type="button"
+                        className={`btn btn-sm px-4 rounded-pill ${pesertaSubTab === 'kartu' ? 'btn-grad-navy' : 'btn-ghost-navy'}`}
+                        onClick={() => { setPesertaSubTab('kartu'); setPesertaMsg({ type: '', text: '' }); }}
+                      >
+                        <i className="bi bi-card-heading me-1"></i> Kartu Bukti &amp; Biodata
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-sm px-4 rounded-pill ${pesertaSubTab === 'edit' ? 'btn-grad-gold fw-bold' : 'btn-ghost-navy'}`}
+                        onClick={() => { setPesertaSubTab('edit'); setPesertaMsg({ type: '', text: '' }); }}
+                      >
+                        <i className="bi bi-pencil-square me-1"></i> Edit Biodata / Foto
+                      </button>
+                    </div>
+
+                    {pesertaMsg.text && (
+                      <div
+                        className="alert d-flex align-items-center gap-2 py-2 small mb-3 no-print"
+                        style={{
+                          background: pesertaMsg.type === 'success' ? 'var(--emerald-100)' : '#fde2e2',
+                          color: pesertaMsg.type === 'success' ? 'var(--emerald-600)' : '#b42323',
+                          border: 'none',
+                          borderRadius: '10px'
+                        }}
+                      >
+                        <i className="bi bi-info-circle-fill"></i>
+                        <div>{pesertaMsg.text}</div>
+                      </div>
+                    )}
+
+                    {pesertaSubTab === 'kartu' ? (
+                      <div>
+                        <div className="ticket-card bg-white">
+                          <div className="ticket-strip"></div>
+                          <div className="p-4 p-md-5">
+                            <div className="text-center pb-3 mb-4" style={{ borderBottom: '1px solid var(--line)' }}>
+                              <span className={`badge badge-status mb-2 ${statusBadge(profilSiswa.status)}`}>
+                                Status: {profilSiswa.status}
+                              </span>
+                              <h4 className="font-serif-academic fw-bold mb-0" style={{ color: 'var(--navy-800)' }}>KARTU PESERTA SPMB ONLINE</h4>
+                              <small style={{ color: 'var(--ink-mute)' }}>Tahun Ajaran 2026/2027</small>
+                            </div>
+
+                            <div className="d-flex justify-content-between align-items-start mb-4">
+                              <div>
+                                <span className="d-block" style={{ fontSize: '0.8rem', color: 'var(--ink-mute)' }}>Nomor Pendaftaran:</span>
+                                <strong className="fs-4 mono" style={{ color: 'var(--royal-500)' }}>{profilSiswa.noPendaftaran}</strong>
+                              </div>
+                              {profilSiswa.fotoUrl && (
+                                <img src={profilSiswa.fotoUrl} alt="Pas Foto" className="ticket-foto" />
+                              )}
+                            </div>
+
+                            <table className="table table-bordered mb-0">
+                              <tbody>
+                                <tr>
+                                  <th style={{ width: '35%', background: 'var(--royal-050)', color: 'var(--navy-800)' }}>Nama Lengkap</th>
+                                  <td>{profilSiswa.namaLengkap}</td>
+                                </tr>
+                                <tr>
+                                  <th style={{ background: 'var(--royal-050)', color: 'var(--navy-800)' }}>Email Terdaftar</th>
+                                  <td>{profilSiswa.email}</td>
+                                </tr>
+                                <tr>
+                                  <th style={{ background: 'var(--royal-050)', color: 'var(--navy-800)' }}>Kompetensi Keahlian</th>
+                                  <td><span className="badge badge-navy-soft badge-status">{profilSiswa.jurusan}</span></td>
+                                </tr>
+                                <tr>
+                                  <th style={{ background: 'var(--royal-050)', color: 'var(--navy-800)' }}>Status Akun</th>
+                                  <td><span className="badge badge-emerald-soft badge-status">Teraktivasi</span></td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        <div className="text-end mt-3 no-print">
+                          <button className="btn btn-grad-gold px-4 rounded-pill fw-bold" onClick={() => window.print()}>
+                            <i className="bi bi-printer me-1"></i> Cetak Kartu Peserta
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="card-surface p-4 p-md-5">
+                        <h6 className="fw-bold mb-3" style={{ color: 'var(--navy-800)' }}>Perbarui Biodata &amp; Pas Foto</h6>
+                        {profilSiswa.status !== 'Terdaftar' ? (
+                          <div className="alert mb-0" style={{ background: '#fef3c7', color: '#92400e', border: 'none' }}>
+                            Biodata sudah dikunci karena hasil seleksi Anda sudah ditetapkan oleh panitia.
+                          </div>
+                        ) : (
+                          <form onSubmit={handleSiswaUpdate}>
+                            <div className="mb-3">
+                              <label className="form-label">Nama Lengkap</label>
+                              <input
+                                type="text"
+                                className="form-control"
+                                value={siswaEditForm.namaLengkap}
+                                onChange={(e) => setSiswaEditForm({ ...siswaEditForm, namaLengkap: e.target.value })}
+                                required
+                              />
+                            </div>
+                            <div className="mb-3">
+                              <label className="form-label">Pilihan Kompetensi Keahlian</label>
+                              <select
+                                className="form-select"
+                                value={siswaEditForm.jurusan}
+                                onChange={(e) => setSiswaEditForm({ ...siswaEditForm, jurusan: e.target.value })}
+                              >
+                                <option value="RPL">Rekayasa Perangkat Lunak (RPL)</option>
+                                <option value="TKJ">Teknik Komputer &amp; Jaringan (TKJ)</option>
+                                <option value="MM">Multimedia / DKV</option>
+                              </select>
+                            </div>
+                            <div className="mb-4">
+                              <label className="form-label">Ganti Pas Foto <span className="fw-normal" style={{ color: 'var(--ink-mute)' }}>(Opsional, JPG/PNG maks 2MB)</span></label>
+                              <input
+                                type="file"
+                                className="form-control"
+                                accept="image/png, image/jpeg"
+                                onChange={(e) => setSiswaEditFoto(e.target.files[0])}
+                              />
+                            </div>
+                            <button type="submit" className="btn btn-grad-navy px-4 rounded-pill fw-semibold" disabled={pesertaLoading}>
+                              {pesertaLoading ? 'Menyimpan...' : 'Simpan Perubahan Biodata'}
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </main>
+      )}
+
       {/* ================= HALAMAN 4: PANEL ADMIN ================= */}
       {activeTab === 'admin' && (
         <main className="flex-grow-1 section-pad">
           <div className="container">
             <div className="row justify-content-center">
-              <div className="col-lg-10">
+              <div className="col-lg-11">
 
                 {!adminToken ? (
                   /* ---------- LOGIN ADMIN ---------- */
@@ -944,7 +1626,7 @@ function App() {
                     <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
                       <div>
                         <h4 className="font-serif-academic fw-bold mb-1" style={{ color: 'var(--navy-800)' }}>Dashboard Manajemen &amp; Keamanan Admin</h4>
-                        <p className="mb-0" style={{ color: 'var(--ink-mute)', fontSize: '0.9rem' }}>Kelola data siswa, status seleksi, dan pantau log server.</p>
+                        <p className="mb-0" style={{ color: 'var(--ink-mute)', fontSize: '0.9rem' }}>Kelola data siswa, aktivasi akun, status seleksi, dan pantau log server.</p>
                       </div>
                       <div className="d-flex gap-2">
                         <button className="btn btn-ghost-navy btn-sm px-3 rounded-pill" onClick={() => { setAdminMsg(''); setActiveTab('form'); }}>
@@ -962,6 +1644,114 @@ function App() {
                       </div>
                     )}
 
+                    {/* 4 KARTU STATISTIK RINGKASAN (KPI) */}
+                    <div className="row g-3 mb-4">
+                      {[
+                        { label: 'Total Pendaftar', val: totalPendaftar, icon: 'bi-people-fill', bg: 'var(--royal-050)', color: 'var(--royal-500)' },
+                        { label: 'Akun Teraktivasi', val: totalAktif, icon: 'bi-person-check-fill', bg: 'var(--emerald-100)', color: 'var(--emerald-600)' },
+                        { label: 'Menunggu Seleksi', val: totalMenunggu, icon: 'bi-hourglass-split', bg: '#fef3c7', color: '#b45309' },
+                        { label: 'Siswa Diterima', val: totalDiterima, icon: 'bi-award-fill', bg: 'var(--emerald-100)', color: 'var(--emerald-600)' },
+                      ].map((kpi) => (
+                        <div className="col-6 col-md-3" key={kpi.label}>
+                          <div className="card-surface p-3 d-flex align-items-center gap-3">
+                            <span className="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0" style={{ width: '44px', height: '44px', background: kpi.bg }}>
+                              <i className={`bi ${kpi.icon} fs-5`} style={{ color: kpi.color }}></i>
+                            </span>
+                            <div>
+                              <span className="d-block small" style={{ color: 'var(--ink-mute)' }}>{kpi.label}</span>
+                              <strong className="fs-4 lh-1" style={{ color: 'var(--navy-800)' }}>{kpi.val}</strong>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* MODAL / KARTU DETAIL & PAS FOTO SISWA */}
+                    {detailSiswaData && (
+                      <div className="card-surface p-4 mb-4" style={{ borderTop: '3px solid var(--royal-500)' }}>
+                        <div className="d-flex justify-content-between align-items-start mb-3">
+                          <h6 className="fw-bold mb-0" style={{ color: 'var(--navy-800)' }}>
+                            <i className="bi bi-person-vcard me-2" style={{ color: 'var(--royal-500)' }}></i>
+                            Detail Lengkap &amp; Pas Foto Pendaftar
+                          </h6>
+                          <button type="button" className="btn-close" aria-label="Tutup" onClick={() => setDetailSiswaData(null)}></button>
+                        </div>
+                        <div className="row g-4 align-items-center">
+                          <div className="col-md-3 text-center">
+                            {detailSiswaData.fotoUrl ? (
+                              <img
+                                src={detailSiswaData.fotoUrl}
+                                alt="Pas Foto Siswa"
+                                className="rounded-3 shadow-sm"
+                                style={{ width: '140px', height: '175px', objectFit: 'cover', border: '2px solid var(--line)' }}
+                              />
+                            ) : (
+                              <div className="p-4 rounded-3" style={{ background: 'var(--royal-050)', color: 'var(--ink-mute)' }}>
+                                <i className="bi bi-person-bounding-box fs-1 d-block mb-1"></i>
+                                <small>Tidak ada foto</small>
+                              </div>
+                            )}
+                          </div>
+                          <div className="col-md-9">
+                            <table className="table table-sm table-bordered mb-3">
+                              <tbody>
+                                <tr>
+                                  <th style={{ width: '32%', background: 'var(--royal-050)' }}>No. Pendaftaran</th>
+                                  <td className="mono fw-bold">{detailSiswaData.noPendaftaran}</td>
+                                </tr>
+                                <tr>
+                                  <th style={{ background: 'var(--royal-050)' }}>Nama Lengkap</th>
+                                  <td>{detailSiswaData.namaLengkap}</td>
+                                </tr>
+                                <tr>
+                                  <th style={{ background: 'var(--royal-050)' }}>Email</th>
+                                  <td>{detailSiswaData.email}</td>
+                                </tr>
+                                <tr>
+                                  <th style={{ background: 'var(--royal-050)' }}>Jurusan</th>
+                                  <td>{detailSiswaData.jurusan}</td>
+                                </tr>
+                                <tr>
+                                  <th style={{ background: 'var(--royal-050)' }}>Status Akun</th>
+                                  <td>
+                                    {detailSiswaData.akunAktif === false ? (
+                                      <span className="badge badge-gold-soft badge-status">
+                                        Belum Aktivasi {detailSiswaData.kodeAktivasi ? `(Kode: ${detailSiswaData.kodeAktivasi})` : ''}
+                                      </span>
+                                    ) : (
+                                      <span className="badge badge-emerald-soft badge-status">Aktif</span>
+                                    )}
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <th style={{ background: 'var(--royal-050)' }}>Status Seleksi</th>
+                                  <td><span className={`badge badge-status ${statusBadge(detailSiswaData.status)}`}>{detailSiswaData.status}</span></td>
+                                </tr>
+                              </tbody>
+                            </table>
+                            <div className="d-flex flex-wrap gap-2">
+                              {detailSiswaData.akunAktif === false && (
+                                <button
+                                  type="button"
+                                  className="btn btn-grad-gold btn-sm px-3 rounded-pill fw-bold"
+                                  onClick={() => handleAdminAktivasiManual(detailSiswaData)}
+                                >
+                                  <i className="bi bi-check-circle me-1"></i> Aktivasi Manual Akun Ini
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="btn btn-grad-navy btn-sm px-3 rounded-pill"
+                                onClick={() => { setEditSiswaData(detailSiswaData); setDetailSiswaData(null); }}
+                              >
+                                <i className="bi bi-pencil-square me-1"></i> Edit Data / Status
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     {/* FORM EDIT / KELOLA STATUS SISWA */}
                     {editSiswaData && (
                       <div className="card-surface p-4 mb-4" style={{ borderTop: '3px solid var(--gold-500)' }}>
@@ -971,7 +1761,7 @@ function App() {
                         </h6>
                         <form onSubmit={handleUpdateSiswa}>
                           <div className="row g-3 mb-3">
-                            <div className="col-md-4">
+                            <div className="col-md-3">
                               <label className="form-label">Nama Lengkap</label>
                               <input
                                 type="text"
@@ -981,7 +1771,7 @@ function App() {
                                 required
                               />
                             </div>
-                            <div className="col-md-4">
+                            <div className="col-md-3">
                               <label className="form-label">Email</label>
                               <input
                                 type="email"
@@ -991,7 +1781,19 @@ function App() {
                                 required
                               />
                             </div>
-                            <div className="col-md-4">
+                            <div className="col-md-3">
+                              <label className="form-label">Jurusan</label>
+                              <select
+                                className="form-select"
+                                value={editSiswaData.jurusan}
+                                onChange={(e) => setEditSiswaData({ ...editSiswaData, jurusan: e.target.value })}
+                              >
+                                <option value="RPL">RPL</option>
+                                <option value="TKJ">TKJ</option>
+                                <option value="MM">MM</option>
+                              </select>
+                            </div>
+                            <div className="col-md-3">
                               <label className="form-label">Status Seleksi</label>
                               <select
                                 className="form-select"
@@ -1012,40 +1814,112 @@ function App() {
                       </div>
                     )}
 
-                    {/* TABEL MANAJEMEN SISWA (EDIT, HAPUS, UBAH STATUS) */}
+                    {/* TABEL MANAJEMEN SISWA + PENCARIAN, FILTER & EXPORT EXCEL */}
                     <div className="card-surface p-3 p-md-4 mb-4">
-                      <h6 className="fw-bold mb-3" style={{ color: 'var(--navy-800)' }}>
-                        <span className="step-num me-2" style={{ width: '28px', height: '28px', fontSize: '0.85rem', borderRadius: '8px' }}>1</span>
-                        Manajemen Data &amp; Status Seleksi Siswa
-                      </h6>
-                      <div className="table-responsive rounded-3" style={{ maxHeight: '250px', overflowY: 'auto' }}>
+                      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h6 className="fw-bold mb-0" style={{ color: 'var(--navy-800)' }}>
+                          <span className="step-num me-2" style={{ width: '28px', height: '28px', fontSize: '0.85rem', borderRadius: '8px' }}>1</span>
+                          Manajemen Data &amp; Status Seleksi Siswa
+                        </h6>
+                        <button type="button" className="btn btn-grad-gold btn-sm px-3 rounded-pill fw-bold" onClick={handleExportCsv}>
+                          <i className="bi bi-file-earmark-spreadsheet me-1"></i> Export Excel (.CSV)
+                        </button>
+                      </div>
+
+                      {/* BAR PENCARIAN & FILTER */}
+                      <div className="row g-2 mb-3">
+                        <div className="col-md-6">
+                          <div className="input-group input-group-sm">
+                            <span className="input-group-text"><i className="bi bi-search"></i></span>
+                            <input
+                              type="text"
+                              className="form-control"
+                              placeholder="Cari nama, nomor pendaftaran, atau email..."
+                              value={searchAdmin}
+                              onChange={(e) => setSearchAdmin(e.target.value)}
+                            />
+                          </div>
+                        </div>
+                        <div className="col-6 col-md-3">
+                          <select className="form-select form-select-sm" value={filterJurusan} onChange={(e) => setFilterJurusan(e.target.value)}>
+                            <option value="ALL">Semua Jurusan</option>
+                            <option value="RPL">Jurusan RPL</option>
+                            <option value="TKJ">Jurusan TKJ</option>
+                            <option value="MM">Jurusan MM</option>
+                          </select>
+                        </div>
+                        <div className="col-6 col-md-3">
+                          <select className="form-select form-select-sm" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+                            <option value="ALL">Semua Status</option>
+                            <option value="Terdaftar">Terdaftar</option>
+                            <option value="Diterima">Diterima</option>
+                            <option value="Tidak Diterima">Tidak Diterima</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="table-responsive rounded-3" style={{ maxHeight: '320px', overflowY: 'auto' }}>
                         <table className="table table-sm table-hover align-middle mb-0">
                           <thead>
                             <tr>
                               <th>No. Daftar</th>
                               <th>Nama</th>
                               <th>Jurusan</th>
-                              <th>Status</th>
+                              <th>Akun</th>
+                              <th>Status Seleksi</th>
                               <th className="text-center">Aksi</th>
                             </tr>
                           </thead>
                           <tbody>
-                            {listPendaftar.map((siswa) => (
-                              <tr key={siswa.id}>
-                                <td className="fw-bold mono" style={{ color: 'var(--royal-500)' }}>{siswa.noPendaftaran}</td>
-                                <td>{siswa.namaLengkap}</td>
-                                <td><span className="badge badge-navy-soft badge-status">{siswa.jurusan}</span></td>
-                                <td>
-                                  <span className={`badge badge-status ${statusBadge(siswa.status)}`}>
-                                    {siswa.status}
-                                  </span>
-                                </td>
-                                <td className="text-center">
-                                  <button className="btn btn-ghost-navy btn-sm py-0 px-2 me-1 rounded-pill" onClick={() => setEditSiswaData(siswa)}>Edit</button>
-                                  <button className="btn btn-sm py-0 px-2 rounded-pill" style={{ background: '#fde2e2', color: '#b42323', border: 'none' }} onClick={() => handleDeleteSiswa(siswa.id)}>Hapus</button>
+                            {filteredPendaftar.length === 0 ? (
+                              <tr>
+                                <td colSpan="6" className="text-center py-4" style={{ color: 'var(--ink-mute)' }}>
+                                  Tidak ada data pendaftar yang cocok dengan pencarian/filter.
                                 </td>
                               </tr>
-                            ))}
+                            ) : (
+                              filteredPendaftar.map((siswa) => (
+                                <tr key={siswa.id}>
+                                  <td className="fw-bold mono" style={{ color: 'var(--royal-500)' }}>{siswa.noPendaftaran}</td>
+                                  <td>{siswa.namaLengkap}</td>
+                                  <td><span className="badge badge-navy-soft badge-status">{siswa.jurusan}</span></td>
+                                  <td>
+                                    {siswa.akunAktif === false ? (
+                                      <span className="badge badge-gold-soft badge-status">Belum Aktif</span>
+                                    ) : (
+                                      <span className="badge badge-emerald-soft badge-status">Aktif</span>
+                                    )}
+                                  </td>
+                                  <td>
+                                    <span className={`badge badge-status ${statusBadge(siswa.status)}`}>
+                                      {siswa.status}
+                                    </span>
+                                  </td>
+                                  <td className="text-center text-nowrap">
+                                    <button
+                                      className="btn btn-ghost-navy btn-sm py-0 px-2 me-1 rounded-pill"
+                                      title="Lihat Detail & Pas Foto"
+                                      onClick={() => setDetailSiswaData(siswa)}
+                                    >
+                                      Detail
+                                    </button>
+                                    <button
+                                      className="btn btn-ghost-navy btn-sm py-0 px-2 me-1 rounded-pill"
+                                      onClick={() => setEditSiswaData(siswa)}
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      className="btn btn-sm py-0 px-2 rounded-pill"
+                                      style={{ background: '#fde2e2', color: '#b42323', border: 'none' }}
+                                      onClick={() => handleDeleteSiswa(siswa.id)}
+                                    >
+                                      Hapus
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
                           </tbody>
                         </table>
                       </div>
