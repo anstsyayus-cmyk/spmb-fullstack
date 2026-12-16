@@ -1,0 +1,409 @@
+/* ============================================================
+   SPMB Online 2026/2027 - Clean & Academic Modern
+   Palette: Academic Navy / Royal Blue + Gold accent + Slate
+   ============================================================ */
+
+:root {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Lora', Georgia, serif;
+
+  /* Navy / Royal Blue ramps */
+  --navy-900: #0b1f3a;
+  --navy-800: #122a4d;
+  --navy-700: #1a3a68;
+  --navy-600: #23497e;
+  --royal-500: #2d5fa8;
+  --royal-400: #4a7ac0;
+  --royal-100: #dbe6f6;
+  --royal-050: #eef3fb;
+
+  /* Gold accent ramps */
+  --gold-700: #8a6d1f;
+  --gold-600: #a38324;
+  --gold-500: #c9a227;
+  --gold-400: #d9b545;
+  --gold-100: #f6eccd;
+
+  /* Emerald (success / status Diterima) */
+  --emerald-600: #0f7a5a;
+  --emerald-100: #d8f0e8;
+
+  /* Neutrals */
+  --bg-page: #f8fafc;
+  --line: #e2e8f0;
+  --ink: #1e293b;
+  --ink-soft: #475569;
+  --ink-mute: #64748b;
+  --white: #ffffff;
+
+  --shadow-sm: 0 1px 2px rgba(11, 31, 58, 0.06), 0 1px 3px rgba(11, 31, 58, 0.08);
+  --shadow-md: 0 4px 14px rgba(11, 31, 58, 0.08);
+  --shadow-lg: 0 12px 32px rgba(11, 31, 58, 0.14);
+  --radius: 14px;
+}
+
+* {
+  -webkit-font-smoothing: antialiased;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-page);
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.font-serif-academic {
+  font-family: var(--font-serif);
+}
+
+/* ---------- Buttons ---------- */
+.btn-grad-gold {
+  background: linear-gradient(135deg, var(--gold-400) 0%, var(--gold-500) 100%);
+  color: var(--navy-900);
+  border: none;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(201, 162, 39, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+.btn-grad-gold:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(201, 162, 39, 0.45);
+  color: var(--navy-900);
+}
+.btn-grad-gold:disabled {
+  opacity: 0.7;
+}
+
+.btn-grad-navy {
+  background: linear-gradient(135deg, var(--navy-700) 0%, var(--royal-500) 100%);
+  color: var(--white);
+  border: none;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(26, 58, 104, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+.btn-grad-navy:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(26, 58, 104, 0.38);
+  color: var(--white);
+}
+
+.btn-ghost-navy {
+  background: transparent;
+  border: 1.5px solid var(--royal-400);
+  color: var(--navy-700);
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.btn-ghost-navy:hover {
+  background: var(--royal-050);
+  border-color: var(--royal-500);
+  color: var(--navy-800);
+}
+
+/* ---------- Cards & surfaces ---------- */
+.card-surface {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.card-top-gold {
+  border-top: 4px solid var(--gold-500);
+}
+
+.card-navy {
+  background: linear-gradient(160deg, var(--navy-800) 0%, var(--navy-700) 55%, var(--royal-500) 130%);
+  color: var(--white);
+  border: none;
+}
+
+/* ---------- Hero ---------- */
+.hero-section {
+  background: linear-gradient(150deg, var(--navy-900) 0%, var(--navy-800) 55%, var(--navy-700) 100%);
+  color: var(--white);
+  position: relative;
+  overflow: hidden;
+}
+.hero-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 55% 45% at 85% 15%, rgba(201, 162, 39, 0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 45% 55% at 5% 95%, rgba(74, 122, 192, 0.25) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(201, 162, 39, 0.14);
+  border: 1px solid rgba(201, 162, 39, 0.45);
+  color: var(--gold-400);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+}
+
+/* ---------- Form controls ---------- */
+.form-control,
+.form-select {
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 0.7rem 0.95rem;
+  font-size: 0.95rem;
+  color: var(--ink);
+  background-color: var(--white);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--royal-500);
+  box-shadow: 0 0 0 4px rgba(45, 95, 168, 0.14);
+  outline: none;
+}
+.form-label {
+  font-weight: 600;
+  color: var(--navy-800);
+  font-size: 0.88rem;
+  margin-bottom: 0.35rem;
+}
+.input-group-text {
+  border: 1.5px solid var(--line);
+  background: var(--royal-050);
+  color: var(--navy-700);
+}
+
+/* ---------- Badges (status seleksi) ---------- */
+.badge-status {
+  font-weight: 600;
+  font-size: 0.72rem;
+  padding: 0.4em 0.75em;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+.badge-navy-soft {
+  background: var(--royal-100);
+  color: var(--navy-700);
+}
+.badge-gold-soft {
+  background: var(--gold-100);
+  color: var(--gold-700);
+}
+.badge-emerald-soft {
+  background: var(--emerald-100);
+  color: var(--emerald-600);
+}
+.badge-red-soft {
+  background: #fde2e2;
+  color: #b42323;
+}
+
+/* ---------- Tables ---------- */
+.table thead th {
+  background: var(--royal-050);
+  color: var(--navy-800);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--line) !important;
+  padding: 0.75rem 0.85rem;
+  white-space: nowrap;
+}
+.table tbody td {
+  vertical-align: middle;
+  padding: 0.7rem 0.85rem;
+  border-color: var(--line);
+}
+.table-hover tbody tr:hover {
+  background-color: var(--royal-050);
+}
+
+/* ---------- Stepper cards (alur pendaftaran) ---------- */
+.step-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.5rem 1.25rem;
+  height: 100%;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.step-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--royal-400);
+}
+.step-num {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+  background: linear-gradient(135deg, var(--navy-700), var(--royal-500));
+  color: var(--white);
+  box-shadow: 0 4px 10px rgba(26, 58, 104, 0.28);
+}
+
+/* ---------- Timeline jadwal ---------- */
+.timeline-item {
+  position: relative;
+  padding-left: 2.2rem;
+  padding-bottom: 1.75rem;
+}
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--royal-100);
+}
+.timeline-item:last-child::before {
+  display: none;
+}
+.timeline-dot {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 3px solid var(--royal-500);
+  box-shadow: 0 0 0 4px rgba(45, 95, 168, 0.12);
+}
+.timeline-date {
+  display: inline-block;
+  background: var(--gold-100);
+  color: var(--gold-700);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  margin-bottom: 0.35rem;
+}
+
+/* ---------- FAQ accordion ---------- */
+.faq-accordion .accordion-item {
+  border: 1px solid var(--line);
+  border-radius: 12px !important;
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+}
+.faq-accordion .accordion-button {
+  font-weight: 600;
+  color: var(--navy-800);
+  background: var(--white);
+  padding: 1rem 1.25rem;
+}
+.faq-accordion .accordion-button:not(.collapsed) {
+  background: var(--royal-050);
+  color: var(--navy-700);
+  box-shadow: none;
+}
+.faq-accordion .accordion-button:focus {
+  box-shadow: 0 0 0 4px rgba(45, 95, 168, 0.14);
+}
+.faq-accordion .accordion-body {
+  color: var(--ink-soft);
+  padding: 1rem 1.25rem;
+  background: var(--white);
+}
+
+/* ---------- Admin log box ---------- */
+.log-box {
+  background: var(--navy-900);
+  color: #9fe3c8;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  border: 1px solid var(--navy-700);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+/* ---------- Kartu bukti pendaftaran ---------- */
+.ticket-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+.ticket-strip {
+  height: 8px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--navy-700) 0px, var(--navy-700) 24px,
+    var(--gold-500) 24px, var(--gold-500) 36px
+  );
+}
+.ticket-foto {
+  width: 88px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---------- Utilities ---------- */
+.section-pad {
+  padding: 3.5rem 0;
+}
+.divider-gold {
+  width: 56px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold-500), var(--gold-400));
+}
+.mono {
+  font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+/* ---------- Responsive tweaks ---------- */
+@media (max-width: 767.98px) {
+  .section-pad {
+    padding: 2.25rem 0;
+  }
+  .step-card {
+    padding: 1.25rem 1rem;
+  }
+}
+
+/* ---------- Print (Cetak Kartu) ---------- */
+@media print {
+  body {
+    background: var(--white);
+  }
+  .no-print {
+    display: none !important;
+  }
+  .ticket-card {
+    box-shadow: none;
+    border: 1px solid #ccc;
+  }
+}
