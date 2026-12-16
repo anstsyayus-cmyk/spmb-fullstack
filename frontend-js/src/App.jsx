@@ -13,32 +13,32 @@ const OPSI_JURUSAN = [
 
 const DAFTAR_FAQ = [
   {
-    q: 'Bagaimana cara mengaktifkan akun peserta setelah mendaftar?',
-    a: 'Setelah mengirim formulir pendaftaran, sistem akan menampilkan Kode Aktivasi 6 digit pada halaman Kartu Bukti. Klik tombol Aktivasi Akun dan masukkan email beserta kode tersebut.',
+    q: 'Bagaimana alur pendaftaran hingga akun peserta siap digunakan?',
+    a: 'Calon siswa mengisi formulir pendaftaran (nama, email, pilihan kompetensi keahlian, pas foto, password, dan verifikasi CAPTCHA). Setelah berhasil dikirim, sistem menampilkan Nomor Pendaftaran serta Kode Aktivasi 6 digit pada Kartu Bukti untuk mengaktifkan akun sebelum masuk ke Portal Peserta.',
   },
   {
-    q: 'Apa fungsi Portal Akun Peserta?',
-    a: 'Melalui Portal Peserta, calon siswa dapat memantau status seleksi secara pribadi, mencetak ulang kartu bukti pendaftaran, serta memperbaiki biodata atau pas foto sebelum seleksi ditutup.',
+    q: 'Apa saja yang bisa dilakukan calon siswa di Portal Peserta?',
+    a: 'Setelah akun diaktivasi dan login menggunakan email/nomor pendaftaran serta password, peserta dapat memantau status seleksi terkini, melihat progres tahapan pendaftaran, mencetak ulang Kartu Peserta, dan memperbarui biodata atau pas foto.',
   },
   {
-    q: 'Apakah data pribadi saya aman?',
-    a: 'Ya. Password akun Anda dienkripsi menggunakan algoritma Bcrypt di sisi server sebelum disimpan, dan seluruh sesi dilindungi token keamanan.',
+    q: 'Kapan biodata, pas foto, atau pilihan jurusan masih bisa diubah?',
+    a: 'Perubahan nama lengkap, pilihan kompetensi keahlian, dan pas foto dapat dilakukan melalui tab Edit Biodata / Foto di Portal Peserta selama status seleksi Anda masih Terdaftar. Setelah status ditetapkan oleh panitia (Diterima atau Tidak Diterima), data biodata dikunci.',
   },
   {
-    q: 'Kapan hasil seleksi diumumkan?',
-    a: 'Hasil seleksi diumumkan pada 20 Mei 2027 dan dapat dipantau melalui Portal Peserta maupun tabel Status Seleksi di halaman utama.',
+    q: 'Apa ketentuan format, ukuran, dan keamanan pas foto yang diunggah?',
+    a: 'Pas foto wajib berformat JPG atau PNG dengan ukuran maksimal 2 MB. File yang melewati batas ukuran atau menggunakan format selain JPG/PNG akan otomatis ditolak oleh sistem saat pendaftaran maupun pembaruan profil.',
   },
   {
-    q: 'Apakah bisa mengganti pilihan jurusan setelah mendaftar?',
-    a: 'Bisa, selama status seleksi Anda masih Terdaftar. Masuk ke Portal Peserta, buka tab Edit Biodata / Foto, lalu pilih jurusan baru sebelum status ditetapkan oleh panitia.',
+    q: 'Bagaimana mekanisme pengecekan status seleksi dan daftar ulang?',
+    a: 'Status seleksi awal pendaftar adalah Terdaftar dan akan diperbarui oleh panitia menjadi Diterima atau Tidak Diterima. Peserta dapat memantau pembaruan status secara berkala di Portal Peserta maupun tabel Status Seleksi, lalu mencetak kartu bukti untuk keperluan daftar ulang jika dinyatakan diterima.',
   },
   {
-    q: 'Berapa ukuran dan format pas foto yang diperbolehkan?',
-    a: 'Pas foto wajib berformat JPG atau PNG dengan ukuran maksimal 2 MB agar dapat diunggah tanpa kendala.',
+    q: 'Bagaimana keamanan data akun dan sesi selama menggunakan SPMB Online?',
+    a: 'Password peserta dienkripsi menggunakan Bcrypt sebelum disimpan di server, setiap pengiriman data dilindungi token keamanan, dan akses fitur peserta maupun admin dipisahkan sesuai hak akses masing-masing.',
   },
   {
-    q: 'Bagaimana jika lupa kode aktivasi atau mengalami kendala login?',
-    a: 'Pastikan email yang dimasukkan sesuai saat pendaftaran dan akun sudah diaktivasi. Jika masih terkendala, hubungi panitia SPMB melalui informasi kontak atau media sosial resmi.',
+    q: 'Apa yang harus dilakukan jika akun belum aktif atau gagal login?',
+    a: 'Jika akun belum diaktivasi, buka menu Aktivasi Akun dan masukkan email terdaftar beserta Kode Aktivasi 6 digit. Jika lupa kode aktivasi, salah password, atau terkendala saat pengisian formulir, periksa kembali data yang diinput atau hubungi panitia SPMB melalui kontak resmi.',
   },
 ];
 
@@ -862,7 +862,7 @@ function App() {
                           name="namaLengkap"
                           value={formData.namaLengkap}
                           onChange={handleChange}
-                          placeholder="Sesuai akta kelahiran"
+                          placeholder=""
                           required
                         />
                       </div>
@@ -878,7 +878,7 @@ function App() {
                           name="email"
                           value={formData.email}
                           onChange={handleChange}
-                          placeholder="nama@email.com"
+                          placeholder=""
                           required
                         />
                       </div>
@@ -913,7 +913,7 @@ function App() {
                           name="password"
                           value={formData.password}
                           onChange={handleChange}
-                          placeholder="Digunakan untuk login ke Portal Peserta"
+                          placeholder=""
                           required
                         />
                         <button
@@ -938,7 +938,7 @@ function App() {
                         name="captchaJawaban"
                         value={formData.captchaJawaban}
                         onChange={handleChange}
-                        placeholder="Ketik angka hasil penjumlahan"
+                        placeholder=""
                         required
                       />
                     </div>
@@ -1253,7 +1253,7 @@ function App() {
                             <input
                               type="text"
                               className="form-control"
-                              placeholder="contoh@email.com atau SPMB-2027-xxxx"
+                              placeholder=""
                               value={siswaLoginForm.identifier}
                               onChange={(e) => setSiswaLoginForm({ ...siswaLoginForm, identifier: e.target.value })}
                               required
@@ -1268,7 +1268,7 @@ function App() {
                             <input
                               type={showSiswaPassword ? 'text' : 'password'}
                               className="form-control"
-                              placeholder="Masukkan password saat mendaftar"
+                              placeholder=""
                               value={siswaLoginForm.password}
                               onChange={(e) => setSiswaLoginForm({ ...siswaLoginForm, password: e.target.value })}
                               required
@@ -1297,7 +1297,7 @@ function App() {
                             <input
                               type="email"
                               className="form-control"
-                              placeholder="nama@email.com"
+                              placeholder=""
                               value={aktivasiForm.email}
                               onChange={(e) => setAktivasiForm({ ...aktivasiForm, email: e.target.value })}
                               required
@@ -1313,7 +1313,7 @@ function App() {
                               type="text"
                               maxLength={6}
                               className="form-control mono fw-bold"
-                              placeholder="Contoh: 482910"
+                              placeholder=""
                               value={aktivasiForm.kodeAktivasi}
                               onChange={(e) => setAktivasiForm({ ...aktivasiForm, kodeAktivasi: e.target.value })}
                               required
@@ -1651,7 +1651,7 @@ function App() {
                         className="btn btn-ghost-navy btn-sm px-4 rounded-pill"
                         onClick={() => { setAdminMsg(''); setActiveTab('form'); }}
                       >
-                        <i className="bi bi-arrow-left me-1"></i> Kembali ke Beranda Yuk
+                        <i className="bi bi-arrow-left me-1"></i> Kembali ke Beranda
                       </button>
                     </div>
                   </div>
@@ -1869,7 +1869,7 @@ function App() {
                             <input
                               type="text"
                               className="form-control"
-                              placeholder="Cari nama, nomor pendaftaran, atau email..."
+                              placeholder=""
                               value={searchAdmin}
                               onChange={(e) => setSearchAdmin(e.target.value)}
                             />
