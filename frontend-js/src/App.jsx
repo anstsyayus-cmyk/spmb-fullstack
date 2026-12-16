@@ -613,7 +613,7 @@ function App() {
                         setActiveTab('peserta');
                       }}
                     >
-                      <i className="bi bi-person-check me-2"></i>Cek Status / Login Akun
+                      <i className="bi bi-person-check me-2"></i>Login Akun
                     </button>
                   </div>
                   <div className="d-flex flex-wrap gap-4 mt-4 pt-2" style={{ color: '#c7d2e4', fontSize: '0.88rem' }}>
@@ -1187,7 +1187,7 @@ function App() {
         </main>
       )}
 
-      {/* ================= HALAMAN 5 (BARU): PORTAL AKUN PESERTA ================= */}
+      {/* ================= HALAMAN 5 : PORTAL AKUN PESERTA ================= */}
       {activeTab === 'peserta' && (
         <main className="flex-grow-1 section-pad">
           <div className="container">
