@@ -19,3 +19,16 @@ Buka terminal di folder `backend-js`:
 ```bash
 npm install
 node index.js
+```
+Server berjalan di `http://localhost:3000`.
+
+### 2. Frontend
+Buka terminal baru di folder `frontend-js`:
+```bash
+npm install
+npm run dev
+```
+
+## Pengujian API (Postman)
+* Sertakan header `x-csrf-token: SPMB-SECURE-2027` pada endpoint yang dilindungi CSRF.
+* Login admin melalui `POST http://localhost:3000/api/admin/login` dengan body JSON `username` dan `password` admin, lalu pakai `sessionToken` pada header `x-session-token` untuk endpoint admin.
