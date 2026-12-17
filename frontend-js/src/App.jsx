@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
+import api from './api/axios';
 import heroImage from './assets/RPP_Produk_Kreatif_dan_Kewirausahaan_Kurikulum_2013_SMK.jpg';
 
 const OPSI_JURUSAN = [
@@ -105,36 +106,41 @@ function App() {
     setOpenFaqIndex((prev) => (prev === index ? null : index));
   };
 
+  const getApiErrorMessage = (err, fallback = 'Terjadi kesalahan pada server.') => {
+    if (!err?.response) {
+      return err?.message || 'Server backend tidak terhubung. Pastikan server sedang berjalan di port 3000.';
+    }
+    return err.response.data?.error || fallback;
+  };
+
   const fetchPendaftar = async () => {
     try {
-      const response = await fetch('http://localhost:3000/api/pendaftar');
-      const data = await response.json();
-      setListPendaftar(data);
+      const response = await api.get('/api/pendaftar');
+      setListPendaftar(response.data);
     } catch (err) {
-      console.error('Gagal mengambil data:', err);
+      console.error('Gagal mengambil data:', getApiErrorMessage(err));
     }
   };
 
   const fetchProfilSiswa = async (token = siswaToken) => {
     if (!token) return;
     try {
-      const res = await fetch('http://localhost:3000/api/siswa/me', {
+      const res = await api.get('/api/siswa/me', {
         headers: { 'x-siswa-token': token }
       });
-      const data = await res.json();
-      if (res.ok) {
-        setProfilSiswa(data.profil);
-        setSiswaEditForm({
-          namaLengkap: data.profil.namaLengkap,
-          jurusan: data.profil.jurusan
-        });
-      } else {
+      setProfilSiswa(res.data.profil);
+      setSiswaEditForm({
+        namaLengkap: res.data.profil.namaLengkap,
+        jurusan: res.data.profil.jurusan
+      });
+    } catch (err) {
+      if (err.response && (err.response.status === 401 || err.response.status === 403)) {
         sessionStorage.removeItem('siswaToken');
         setSiswaToken('');
         setProfilSiswa(null);
+      } else {
+        console.error('Gagal memuat profil peserta:', getApiErrorMessage(err));
       }
-    } catch (err) {
-      console.error('Gagal memuat profil peserta:', err);
     }
   };
 
@@ -167,34 +173,23 @@ function App() {
         payload.append('foto', fileFoto);
       }
 
-      const response = await fetch('http://localhost:3000/api/register', {
-        method: 'POST',
-        headers: {
-          'x-csrf-token': 'SPMB-SECURE-2027'
-        },
-        body: payload,
+      const response = await api.post('/api/register', payload);
+      const data = response.data;
+
+      setPendaftarTerakhir(data.dataPendaftar);
+      setAktivasiForm({
+        email: data.dataPendaftar.email,
+        kodeAktivasi: data.dataPendaftar.kodeAktivasi || ''
       });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setPendaftarTerakhir(data.dataPendaftar);
-        setAktivasiForm({
-          email: data.dataPendaftar.email,
-          kodeAktivasi: data.dataPendaftar.kodeAktivasi || ''
-        });
-        fetchPendaftar();
-        setFormData({ namaLengkap: '', email: '', jurusan: 'RPL', password: '', captchaJawaban: '' });
-        setFileFoto(null);
-        setShowPassword(false);
-        buatCaptchaBaru();
-        setActiveTab('kartu');
-      } else {
-        setError(data.error || 'Registrasi gagal.');
-        buatCaptchaBaru();
-      }
+      fetchPendaftar();
+      setFormData({ namaLengkap: '', email: '', jurusan: 'RPL', password: '', captchaJawaban: '' });
+      setFileFoto(null);
+      setShowPassword(false);
+      buatCaptchaBaru();
+      setActiveTab('kartu');
     } catch (err) {
-      setError('Koneksi terputus: Tidak dapat terhubung ke server Backend.');
+      setError(getApiErrorMessage(err, 'Registrasi gagal.'));
+      buatCaptchaBaru();
     } finally {
       setLoading(false);
     }
@@ -206,25 +201,13 @@ function App() {
     setPesertaMsg({ type: '', text: '' });
     setPesertaLoading(true);
     try {
-      const res = await fetch('http://localhost:3000/api/siswa/aktivasi', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-csrf-token': 'SPMB-SECURE-2027'
-        },
-        body: JSON.stringify(aktivasiForm)
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setPesertaMsg({ type: 'success', text: data.message });
-        setSiswaLoginForm({ ...siswaLoginForm, identifier: aktivasiForm.email });
-        setPesertaMode('login');
-        fetchPendaftar();
-      } else {
-        setPesertaMsg({ type: 'error', text: data.error });
-      }
+      const res = await api.post('/api/siswa/aktivasi', aktivasiForm);
+      setPesertaMsg({ type: 'success', text: res.data.message });
+      setSiswaLoginForm({ ...siswaLoginForm, identifier: aktivasiForm.email });
+      setPesertaMode('login');
+      fetchPendaftar();
     } catch (err) {
-      setPesertaMsg({ type: 'error', text: 'Gagal terhubung ke server.' });
+      setPesertaMsg({ type: 'error', text: getApiErrorMessage(err, 'Aktivasi gagal.') });
     } finally {
       setPesertaLoading(false);
     }
@@ -236,34 +219,27 @@ function App() {
     setPesertaMsg({ type: '', text: '' });
     setPesertaLoading(true);
     try {
-      const res = await fetch('http://localhost:3000/api/siswa/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-csrf-token': 'SPMB-SECURE-2027'
-        },
-        body: JSON.stringify(siswaLoginForm)
+      const res = await api.post('/api/siswa/login', siswaLoginForm);
+      sessionStorage.setItem('siswaToken', res.data.siswaToken);
+      setSiswaToken(res.data.siswaToken);
+      setProfilSiswa(res.data.profil);
+      setSiswaEditForm({
+        namaLengkap: res.data.profil.namaLengkap,
+        jurusan: res.data.profil.jurusan
       });
-      const data = await res.json();
-      if (res.ok) {
-        sessionStorage.setItem('siswaToken', data.siswaToken);
-        setSiswaToken(data.siswaToken);
-        setProfilSiswa(data.profil);
-        setSiswaEditForm({
-          namaLengkap: data.profil.namaLengkap,
-          jurusan: data.profil.jurusan
-        });
-        setSiswaLoginForm({ identifier: '', password: '' });
-        setPesertaMsg({ type: '', text: '' });
+      setSiswaLoginForm({ identifier: '', password: '' });
+      setPesertaMsg({ type: '', text: '' });
+    } catch (err) {
+      if (!err.response) {
+        setPesertaMsg({ type: 'error', text: getApiErrorMessage(err, 'Gagal terhubung ke server.') });
       } else {
-        setPesertaMsg({ type: 'error', text: data.error });
+        const data = err.response.data || {};
+        setPesertaMsg({ type: 'error', text: data.error || 'Login gagal.' });
         if (data.needActivation && data.email) {
           setAktivasiForm((prev) => ({ ...prev, email: data.email }));
           setPesertaMode('aktivasi');
         }
       }
-    } catch (err) {
-      setPesertaMsg({ type: 'error', text: 'Gagal terhubung ke server.' });
     } finally {
       setPesertaLoading(false);
     }
@@ -282,25 +258,17 @@ function App() {
         payload.append('foto', siswaEditFoto);
       }
 
-      const res = await fetch('http://localhost:3000/api/siswa/update', {
-        method: 'PUT',
+      const res = await api.put('/api/siswa/update', payload, {
         headers: {
-          'x-csrf-token': 'SPMB-SECURE-2027',
           'x-siswa-token': siswaToken
-        },
-        body: payload
+        }
       });
-      const data = await res.json();
-      if (res.ok) {
-        setProfilSiswa(data.profil);
-        setSiswaEditFoto(null);
-        setPesertaMsg({ type: 'success', text: data.message });
-        fetchPendaftar();
-      } else {
-        setPesertaMsg({ type: 'error', text: data.error });
-      }
+      setProfilSiswa(res.data.profil);
+      setSiswaEditFoto(null);
+      setPesertaMsg({ type: 'success', text: res.data.message });
+      fetchPendaftar();
     } catch (err) {
-      setPesertaMsg({ type: 'error', text: 'Gagal memperbarui data.' });
+      setPesertaMsg({ type: 'error', text: getApiErrorMessage(err, 'Gagal memperbarui data.') });
     } finally {
       setPesertaLoading(false);
     }
@@ -318,27 +286,15 @@ function App() {
     e.preventDefault();
     setAdminMsg('');
     try {
-      const res = await fetch('http://localhost:3000/api/admin/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-csrf-token': 'SPMB-SECURE-2027'
-        },
-        body: JSON.stringify(loginData)
-      });
-      const data = await res.json();
-      if (res.ok) {
-        sessionStorage.setItem('adminToken', data.sessionToken);
-        setAdminToken(data.sessionToken);
-        setLoginData({ username: '', password: '' });
-        setAdminMsg('');
-        fetchLogs(data.sessionToken);
-        fetchPendaftar();
-      } else {
-        setAdminMsg(data.error);
-      }
+      const res = await api.post('/api/admin/login', loginData);
+      sessionStorage.setItem('adminToken', res.data.sessionToken);
+      setAdminToken(res.data.sessionToken);
+      setLoginData({ username: '', password: '' });
+      setAdminMsg('');
+      fetchLogs(res.data.sessionToken);
+      fetchPendaftar();
     } catch (err) {
-      setAdminMsg('Gagal terhubung ke server.');
+      setAdminMsg(getApiErrorMessage(err, 'Gagal terhubung ke server.'));
     }
   };
 
@@ -353,30 +309,26 @@ function App() {
 
   const fetchLogs = async (token = adminToken) => {
     try {
-      const res = await fetch('http://localhost:3000/api/admin/logs', {
+      const res = await api.get('/api/admin/logs', {
         headers: { 'x-session-token': token }
       });
-      const data = await res.json();
-      if (res.ok) setAdminLogs(data.logs);
+      setAdminLogs(res.data.logs);
     } catch (err) {
-      console.error(err);
+      console.error(getApiErrorMessage(err, 'Gagal memuat log.'));
     }
   };
 
   const handleBackup = async () => {
     try {
-      const res = await fetch('http://localhost:3000/api/admin/backup', {
-        method: 'POST',
+      const res = await api.post('/api/admin/backup', null, {
         headers: {
-          'x-csrf-token': 'SPMB-SECURE-2027',
           'x-session-token': adminToken
         }
       });
-      const data = await res.json();
-      setAdminMsg(data.message || data.error);
+      setAdminMsg(res.data.message || res.data.error || 'Backup selesai.');
       fetchLogs();
     } catch (err) {
-      setAdminMsg('Gagal melakukan backup.');
+      setAdminMsg(getApiErrorMessage(err, 'Gagal melakukan backup.'));
     }
   };
 
@@ -384,50 +336,38 @@ function App() {
   const handleUpdateSiswa = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://localhost:3000/api/admin/siswa/${String(editSiswaData.id)}`, {
-        method: 'PUT',
+      const res = await api.put(`/api/admin/siswa/${String(editSiswaData.id)}`, editSiswaData, {
         headers: {
-          'Content-Type': 'application/json',
-          'x-csrf-token': 'SPMB-SECURE-2027',
           'x-session-token': adminToken
-        },
-        body: JSON.stringify(editSiswaData)
+        }
       });
-      const data = await res.json();
-      if (res.ok) {
-        setAdminMsg(data.message);
-        setEditSiswaData(null);
-        fetchPendaftar();
-        fetchLogs();
-      } else {
-        setAdminMsg(data.error);
-      }
+      setAdminMsg(res.data.message);
+      setEditSiswaData(null);
+      fetchPendaftar();
+      fetchLogs();
     } catch (err) {
-      setAdminMsg('Gagal mengupdate data siswa.');
+      setAdminMsg(getApiErrorMessage(err, 'Gagal mengupdate data siswa.'));
     }
   };
 
   // Fungsi Admin: Aktivasi Manual Akun Siswa
   const handleAdminAktivasiManual = async (siswa) => {
     try {
-      const res = await fetch(`http://localhost:3000/api/admin/siswa/${String(siswa.id)}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-csrf-token': 'SPMB-SECURE-2027',
-          'x-session-token': adminToken
-        },
-        body: JSON.stringify({ ...siswa, akunAktif: true })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setAdminMsg(`Akun ${siswa.namaLengkap} berhasil diaktifkan secara manual.`);
-        setDetailSiswaData(data.dataSiswa);
-        fetchPendaftar();
-        fetchLogs();
-      }
+      const res = await api.put(
+        `/api/admin/siswa/${String(siswa.id)}`,
+        { ...siswa, akunAktif: true },
+        {
+          headers: {
+            'x-session-token': adminToken
+          }
+        }
+      );
+      setAdminMsg(`Akun ${siswa.namaLengkap} berhasil diaktifkan secara manual.`);
+      setDetailSiswaData(res.data.dataSiswa);
+      fetchPendaftar();
+      fetchLogs();
     } catch (err) {
-      setAdminMsg('Gagal mengaktifkan akun siswa.');
+      setAdminMsg(getApiErrorMessage(err, 'Gagal mengaktifkan akun siswa.'));
     }
   };
 
@@ -435,26 +375,19 @@ function App() {
   const handleDeleteSiswa = async (id) => {
     if (!window.confirm('Yakin ingin menghapus data siswa ini?')) return;
     try {
-      const res = await fetch(`http://localhost:3000/api/admin/siswa/${String(id)}`, {
-        method: 'DELETE',
+      const res = await api.delete(`/api/admin/siswa/${String(id)}`, {
         headers: {
-          'x-csrf-token': 'SPMB-SECURE-2027',
           'x-session-token': adminToken
         }
       });
-      const data = await res.json();
-      if (res.ok) {
-        setAdminMsg(data.message);
-        if (detailSiswaData && String(detailSiswaData.id) === String(id)) {
-          setDetailSiswaData(null);
-        }
-        fetchPendaftar();
-        fetchLogs();
-      } else {
-        setAdminMsg(data.error);
+      setAdminMsg(res.data.message);
+      if (detailSiswaData && String(detailSiswaData.id) === String(id)) {
+        setDetailSiswaData(null);
       }
+      fetchPendaftar();
+      fetchLogs();
     } catch (err) {
-      setAdminMsg('Gagal menghapus siswa.');
+      setAdminMsg(getApiErrorMessage(err, 'Gagal menghapus siswa.'));
     }
   };
 
