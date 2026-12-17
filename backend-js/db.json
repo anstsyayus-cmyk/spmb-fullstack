@@ -10,69 +10,15 @@
     "status": "Terdaftar"
   },
   {
-    "id": 1796718445419,
-    "noPendaftaran": "SPMB-2026-9209",
+    "id": 1797478208181,
+    "noPendaftaran": "SPMB-2027-9047",
     "namaLengkap": "Anastasya Ayu",
-    "email": "anstsya.yu.s@gmail.com",
+    "email": "anastasya@gmail.com",
     "jurusan": "RPL",
-    "fotoUrl": null,
-    "password_setelah_di_hash": "$2b$10$9i6TzKtWjBw.PCe6Qq9IEuMl2gEOQ06D5h/zFA6Qm4q9d/SkbxTt6",
-    "status": "Terdaftar"
-  },
-  {
-    "id": 1796718470557,
-    "noPendaftaran": "SPMB-2026-2946",
-    "namaLengkap": "anastasya",
-    "email": "anstsya.yu.s@gmail.com",
-    "jurusan": "TKJ",
-    "fotoUrl": null,
-    "password_setelah_di_hash": "$2b$10$dMHUP2CMuYPRbBTiF68lF.yJxryQJmXDX2iNzFKhhMrxSj0pJn/nK",
-    "status": "Terdaftar"
-  },
-  {
-    "id": 1797405279154,
-    "noPendaftaran": "SPMB-2026-8051",
-    "namaLengkap": "diah",
-    "email": "diah@gmail.com",
-    "jurusan": "RPL",
-    "fotoUrl": null,
-    "password_setelah_di_hash": "$2b$10$pWBvOT0Ao9IbTtB/bEJ18e0RjxbsjwmChGF4tB0.NL18UUYbgvU9e",
-    "status": "Terdaftar"
-  },
-  {
-    "id": 1797409041796,
-    "noPendaftaran": "SPMB-2027-1582",
-    "namaLengkap": "Naila",
-    "email": "naila123@gmail.com",
-    "jurusan": "RPL",
-    "fotoUrl": null,
-    "password_setelah_di_hash": "$2b$10$BmZZG/82IeOW6hBjimjOnejbbarR1K6peZphx00niKmxwiXRu62qm",
-    "status": "Diterima",
+    "fotoUrl": "http://localhost:3000/uploads/1797478208094-446647270.jpg",
+    "password_setelah_di_hash": "$2b$10$x0NhLycvj6VZWLdDanB8MusU9DVS1LErWeTzj7uT4/C20S4ONPmYK",
+    "status": "Terdaftar",
     "akunAktif": true,
-    "kodeAktivasi": "812541"
-  },
-  {
-    "id": 1797431052979,
-    "noPendaftaran": "SPMB-2027-2670",
-    "namaLengkap": "Naila",
-    "email": "nailaa@gmail.com",
-    "jurusan": "RPL",
-    "fotoUrl": null,
-    "password_setelah_di_hash": "$2b$10$jt/20.ibyLeimmJeRt4FzOQck9Mv3ddmK4cfK.9YN4ljiNKguoNN.",
-    "status": "Terdaftar",
-    "akunAktif": false,
-    "kodeAktivasi": "372542"
-  },
-  {
-    "id": 1797431875923,
-    "noPendaftaran": "SPMB-2027-9700",
-    "namaLengkap": "nini",
-    "email": "niniii@gmail.com",
-    "jurusan": "RPL",
-    "fotoUrl": null,
-    "password_setelah_di_hash": "$2b$10$n0PMQQdtB68O8vHb23xQTe451d4uhC7U81eQ5fENRxAMa9aaQC20S",
-    "status": "Terdaftar",
-    "akunAktif": false,
-    "kodeAktivasi": "917832"
+    "kodeAktivasi": "606289"
   }
 ]

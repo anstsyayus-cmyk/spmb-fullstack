@@ -151,3 +151,15 @@
 [2026-12-17T03:07:02.699Z] ADMIN UPDATE: Mengubah data/status siswa Diah Tri Novitasari menjadi Diterima.
 [2026-12-17T03:07:14.530Z] ADMIN HAPUS: Menghapus data pendaftar atas nama Diah Tri Novitasari.
 [2026-12-17T03:07:52.263Z] ADMIN HAPUS: Menghapus data pendaftar atas nama malas.
+[2026-12-17T03:29:22.803Z] SERVER START: Backend SPMB berjalan di http://localhost:3000
+[2026-12-17T03:30:08.182Z] PENDAFTARAN BARU: Anastasya (SPMB-2027-9047) mendaftar. Kode aktivasi dibuat.
+[2026-12-17T03:30:41.720Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
+[2026-12-17T03:30:48.140Z] ADMIN HAPUS: Menghapus data pendaftar atas nama nini.
+[2026-12-17T03:30:56.117Z] ADMIN HAPUS: Menghapus data pendaftar atas nama diah.
+[2026-12-17T03:30:58.817Z] ADMIN HAPUS: Menghapus data pendaftar atas nama anastasya.
+[2026-12-17T03:31:03.466Z] ADMIN HAPUS: Menghapus data pendaftar atas nama Anastasya Ayu.
+[2026-12-17T03:31:06.150Z] ADMIN HAPUS: Menghapus data pendaftar atas nama Naila.
+[2026-12-17T03:31:09.393Z] ADMIN HAPUS: Menghapus data pendaftar atas nama Naila.
+[2026-12-17T03:32:07.161Z] AKTIVASI BERHASIL: Akun peserta Anastasya (SPMB-2027-9047) telah diaktifkan.
+[2026-12-17T03:32:09.875Z] PESERTA LOGIN: Anastasya (SPMB-2027-9047) masuk ke portal peserta.
+[2026-12-17T03:32:25.180Z] PESERTA UPDATE: Anastasya Ayu memperbarui biodata/foto.
