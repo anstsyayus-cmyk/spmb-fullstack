@@ -138,3 +138,16 @@
 =======
 >>>>>>> 50faba9 (Samakan token CSRF dan update SPMB)
 >>>>>>> 95f9e2c (Samakan token CRFS dan update SPMB)
+[2026-12-17T01:20:47.106Z] SERVER START: Backend SPMB berjalan di http://localhost:3000
+[2026-12-17T01:42:19.807Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-17T02:25:17.795Z] SERVER START: Backend SPMB berjalan di http://localhost:3000
+[2026-12-17T02:47:27.644Z] PENDAFTARAN BARU: undefined (SPMB-2027-8020) mendaftar. Kode aktivasi dibuat.
+[2026-12-17T02:53:01.059Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
+[2026-12-17T02:53:21.036Z] ADMIN LOGIN: Admin berhasil masuk ke sistem.
+[2026-12-17T02:59:53.462Z] ADMIN UPDATE: Mengubah data/status siswa undefined menjadi Diterima.
+[2026-12-17T03:02:47.679Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-17T03:03:24.623Z] ADMIN HAPUS: Menghapus data pendaftar atas nama undefined.
+[2026-12-17T03:04:16.883Z] PERINGATAN KEAMANAN: Percobaan akses tanpa token CSRF yang valid.
+[2026-12-17T03:07:02.699Z] ADMIN UPDATE: Mengubah data/status siswa Diah Tri Novitasari menjadi Diterima.
+[2026-12-17T03:07:14.530Z] ADMIN HAPUS: Menghapus data pendaftar atas nama Diah Tri Novitasari.
+[2026-12-17T03:07:52.263Z] ADMIN HAPUS: Menghapus data pendaftar atas nama malas.
